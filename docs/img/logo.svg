@@ -1,0 +1,16 @@
+<svg viewBox="0 0 72 40" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <clipPath id="c"><polygon points="12,2 71,2 61,38 1,38"/></clipPath>
+    <pattern id="k" width="10" height="6" patternUnits="userSpaceOnUse" patternTransform="skewX(-20)">
+      <rect width="5" height="6" fill="#ab493e"/><rect x="5" width="5" height="6" fill="#ede1be"/>
+    </pattern>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect width="72" height="40" fill="#7abbb5"/>
+    <path d="M0 21 Q36 14 72 18 V40 H0 Z" fill="#829f68"/>
+    <path d="M0 27 Q30 21 72 24 V40 H0 Z" fill="#3b3d38"/>
+    <path d="M0 27 Q30 21 72 24 V30 Q30 27 0 33 Z" fill="url(#k)"/>
+    <rect x="14" y="31" width="12" height="4" rx="1" fill="#f1d22c"/>
+  </g>
+  <polygon points="12,2 71,2 61,38 1,38" fill="none" stroke="#ede1be" stroke-width="1.5"/>
+</svg>

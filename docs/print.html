@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Print</title>
+  <link rel="icon" href="./img/logo.svg">
+  <link rel="stylesheet" href="./fonts/fonts.css">
+  <link rel="stylesheet" href="./css/print.css">
+  <script>globalThis.ACC_WEB = { base: new URL('.', location.href).pathname, repo: 'https://github.com/Temukamakh/campus-autonomous-car-race' }; globalThis.ACC_KEEP_BACKUPS = 30;</script>
+  <script type="module" src="./web/runtime.js"></script>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <button type="button" onclick="print()">Print / Save as PDF</button>
+    <span>Choose “Save as PDF” as the printer to get a PDF file.</span>
+  </div>
+  <main id="sheet"><p>Loading…</p></main>
+  <script type="module" src="./js/print/main.js"></script>
+</body>
+</html>

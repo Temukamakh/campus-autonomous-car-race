@@ -1,0 +1,36 @@
+/* Printable sheets (A4, black on white) for the wall and the archive. "Save as PDF" in the print dialog makes PDFs. */
+@page { size: A4; margin: 14mm 12mm; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9e6dc; color: #111; font-family: 'Barlow', 'Segoe UI', sans-serif; font-size: 11pt; }
+.toolbar { position: sticky; top: 0; display: flex; gap: 14px; align-items: center; padding: 10px 16px; background: #1d1f1c; color: #efe6ca; font-size: 13px; }
+.toolbar button { font: 700 14px 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 16px; background: #7abbb5; color: #0f2b28; border: 0; cursor: pointer; }
+main { max-width: 190mm; margin: 16px auto; padding: 14mm 12mm; background: #fff; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+@media print { body { background: #fff; } .no-print { display: none !important; } main { margin: 0; padding: 0; max-width: none; box-shadow: none; } }
+
+.head { display: flex; align-items: flex-end; gap: 12px; padding-bottom: 8px; border-bottom: 3px solid #111; margin-bottom: 4px; }
+.head .ev { font-family: 'Pixelify Sans', monospace; font-weight: 700; color: #ab493e; font-size: 13pt; line-height: 1; }
+.head h1 { margin: 2px 0 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; text-transform: uppercase; font-size: 28pt; line-height: 0.95; }
+.head .meta { margin-left: auto; text-align: right; font-size: 9pt; color: #444; }
+.head img { height: 40px; }
+.kerb { height: 5px; background: repeating-linear-gradient(90deg, #ab493e 0 10mm, #ede1be 10mm 20mm); margin-bottom: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+h2 { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; font-size: 14pt; margin: 14px 0 6px; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 8pt; text-transform: uppercase; letter-spacing: 0.08em; color: #444; border-bottom: 1.5px solid #111; padding: 4px 6px; }
+td { padding: 5px 6px; border-bottom: 0.5px solid #bbb; vertical-align: middle; }
+tr { break-inside: avoid; }
+.r { text-align: right; }
+.num { font-variant-numeric: tabular-nums; }
+.pos { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 14pt; text-align: right; width: 32px; }
+.code { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 13pt; }
+.bar { display: inline-block; width: 4px; height: 13px; margin-right: 6px; vertical-align: -2px; transform: skewX(-12deg); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.muted { color: #555; }
+.lane { display: inline-block; padding: 0 5px; font-size: 8pt; font-weight: 700; border: 1px solid #111; }
+.lane.black { background: #111; color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.big td { padding: 9px 6px; font-size: 13pt; }
+.big .code { font-size: 18pt; }
+.note { font-size: 8.5pt; color: #555; margin-top: 10px; }
+.foot { margin-top: 14px; padding-top: 6px; border-top: 1px solid #999; font-size: 8pt; color: #666; display: flex; justify-content: space-between; }
+.empty { padding: 30px; text-align: center; color: #666; }
+.daytitle { display: flex; justify-content: space-between; align-items: baseline; }
+.over { color: #a33a2c; font-weight: 700; }

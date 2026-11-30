@@ -1,0 +1,50 @@
+/* Public team page: phone first, read-only, updates live. */
+body { background: var(--deep); min-height: 100vh; }
+.tp-top { position: relative; display: flex; align-items: center; justify-content: space-between; height: 60px; padding: 0 var(--s4) 6px; background: var(--sky); color: var(--deep); }
+.tp-top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: repeating-linear-gradient(90deg, var(--brick) 0 18px, var(--cream) 18px 36px); }
+.tp-top .brand svg { height: 22px; }
+.tp-top .brand .wm { font-size: 14px; color: var(--brick); }
+.tp-live { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(21, 23, 20, 0.75); }
+.tp-live::before { content: ''; width: 7px; height: 7px; background: var(--green-ink); }
+.tp-live.off { color: var(--red-ink); }
+.tp-live.off::before { background: var(--red-ink); }
+
+.tp-hero { position: relative; padding: var(--s6) var(--s4) var(--s5); overflow: hidden; }
+.tp-hero::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(105deg, color-mix(in srgb, var(--c) 22%, transparent) 0 38%, transparent 38%); }
+.tp-hero > * { position: relative; }
+.tp-no { font-family: var(--font-ui); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-2); }
+.tp-code { display: flex; align-items: center; gap: 14px; margin: 6px 0 4px; }
+.tp-code .bar { width: 12px; height: 64px; background: var(--c); transform: skewX(var(--skew)); }
+.tp-code b { font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 84px; line-height: 0.85; }
+.tp-name { font-size: 22px; font-weight: 600; }
+.tp-meta { color: var(--text-3); font-size: var(--fs-sm); margin-top: 4px; }
+
+.tp-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--deep); margin: 0 var(--s4); }
+.tp-card { background: var(--panel); padding: 14px var(--s4); display: flex; flex-direction: column; gap: 4px; min-height: 104px; }
+.tp-card.wide { grid-column: 1 / -1; }
+.tp-card .k { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
+.tp-card .v { font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 44px; line-height: 1; }
+.tp-card .s { color: var(--text-2); font-size: var(--fs-sm); }
+.tp-card.next { background: var(--lane-white); color: var(--lane-white-ink); }
+.tp-card.next .k, .tp-card.next .s { color: rgba(0, 0, 0, 0.6); }
+.tp-card.next.black { background: var(--deep); color: var(--text); box-shadow: inset 0 0 0 1px var(--lane-black-edge); }
+.tp-card.next.black .k, .tp-card.next.black .s { color: var(--text-2); }
+.tp-card .vs { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 700; font-size: 20px; }
+
+.tp-sec { margin: var(--s5) var(--s4) 0; }
+.tp-sec h2 { color: var(--text-3); margin-bottom: var(--s2); font-size: var(--fs-sm); }
+.tp-run { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-top: 1px solid var(--line); align-items: center; }
+.tp-run .lbl { font-size: var(--fs-sm); color: var(--text-2); display: flex; align-items: center; gap: 8px; }
+.tp-run .opp { font-size: var(--fs-xs); color: var(--text-3); }
+.tp-run .res { grid-row: span 2; text-align: right; font-family: var(--font-display); font-weight: 700; font-size: 26px; font-variant-numeric: tabular-nums; }
+.tp-run .res small { display: block; font-family: var(--font-ui); font-weight: 500; font-size: 12px; color: var(--text-3); }
+.tp-run .res.bad { color: var(--red); }
+.tp-run .res.purple { color: var(--purple); }
+.tp-run .res.green { color: var(--green); }
+.tp-run .pts { display: inline-block; margin-left: 6px; padding: 0 6px; background: var(--panel-3); font-size: 13px; color: var(--text); font-style: normal; }
+.tp-foot { padding: var(--s6) var(--s4); color: var(--text-3); font-size: var(--fs-xs); text-align: center; }
+.tp-missing { padding: var(--s7) var(--s4); text-align: center; }
+.tp-missing h1 { margin-bottom: var(--s3); }
+@media (min-width: 720px) {
+  .tp-wrap { max-width: 720px; margin: 0 auto; }
+}

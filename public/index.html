@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus Autonomous Car Race</title>
+  <link rel="icon" href="/img/logo.svg">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/control.css">
+  <style>
+    /* The championship poster, with the two ways in underneath: Race Control (operators) and the Big Screen (the hall). */
+    body { min-height: 100vh; display: flex; flex-direction: column; background: var(--deep); }
+    #hero { flex: 1; display: flex; min-height: 0; }
+    #hero .poster-art { flex: 1; padding-top: 4vh; }
+    #hero .poster-art .unis { width: min(300px, 50vw, 32vh); }
+    #hero .poster-art .p-title { font-size: clamp(40px, min(6.4vw, 9vh), 108px); margin-top: 2.4vh; }
+    #hero .poster-art .p-art { min-height: 18vh; }
+    .door { min-height: 128px !important; }
+    .kerb { height: 14px; background: var(--kerb); }
+    .doors { display: grid; grid-template-columns: 1fr 1fr; }
+    .door { position: relative; display: flex; flex-direction: column; gap: 6px; padding: var(--s5) var(--s6); text-decoration: none; transition: background 0.2s; min-height: 150px; }
+    .door.control { background: var(--cream); color: var(--lane-white-ink); }
+    .door.screen { background: var(--deep); color: var(--text); }
+    .door .k { font-family: var(--font-ui); font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.6; }
+    .door strong { font-family: var(--font-display); font-weight: 800; font-style: italic; text-transform: uppercase; font-size: clamp(36px, 4.4vw, 64px); line-height: 0.9; }
+    .door .d { font-size: var(--fs-md); max-width: 34em; opacity: 0.75; }
+    .door .go { position: absolute; top: var(--s5); right: var(--s6); width: 50px; height: 50px; display: grid; place-items: center; border: 2px solid currentColor; transition: transform 0.2s var(--ease); }
+    .door .go .ico { --ico: 24px; }
+    .door:hover .go { transform: translate(4px, -4px); }
+    .door.control:hover { background: #f6eed6; }
+    .door.screen:hover { background: var(--bg); }
+    #web-note { margin: 0; padding: var(--s4) var(--s6); border-top: 1px solid var(--line); color: var(--text-2); font-size: 14px; }
+    #web-note a { color: var(--sky); }
+    @media (max-width: 760px) { .doors { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="hero"></div>
+  <div class="kerb" aria-hidden="true"></div>
+  <nav class="doors">
+    <a class="door control" href="/control">
+      <span class="go" data-icon="external"></span>
+      <span class="k" data-t="home.controlKicker"></span>
+      <strong data-t="home.control"></strong>
+      <span class="d" data-t="home.controlHelp"></span>
+    </a>
+    <a class="door screen" href="/screen">
+      <span class="go" data-icon="screen"></span>
+      <span class="k" data-t="home.screenKicker"></span>
+      <strong data-t="home.screen"></strong>
+      <span class="d" data-t="home.screenHelp"></span>
+    </a>
+  </nav>
+  <p id="web-note" hidden><span></span> <a></a></p>
+  <script type="module">
+    import { loadI18n, t } from '/js/lib/i18n.js';
+    import { posterArt } from '/js/lib/brand.js';
+    import { icon } from '/js/lib/icons.js';
+    import { defaultSettings } from '/js/shared/settings.js';
+    import { WEB } from '/js/lib/paths.js';
+    await loadI18n('en');
+    let settings = defaultSettings();
+    try { settings = (await (await fetch('/api/state')).json()).settings; } catch { /* use defaults */ }
+    document.title = settings.eventName;
+    document.getElementById('hero').append(posterArt(settings));
+    for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+    for (const el of document.querySelectorAll('[data-icon]')) el.append(icon(el.dataset.icon));
+    if (WEB) {
+      const note = document.getElementById('web-note');
+      note.querySelector('span').textContent = t('web.notice');
+      Object.assign(note.querySelector('a'), { href: WEB.repo, textContent: t('web.code') });
+      note.hidden = false;
+    }
+  </script>
+</body>
+</html>

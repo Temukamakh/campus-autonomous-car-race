@@ -1,0 +1,15 @@
+# Real events: people's names, results and PIN
+data/
+data-*/
+backups/
+registered-*.csv
+*.db
+*.db-wal
+*.db-shm
+backup-*.json
+results-*.csv
+
+# Local files
+node_modules/
+screenshots/
+.claude/

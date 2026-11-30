@@ -1,0 +1,16 @@
+{
+  "name": "autonomous-car-championship",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Timing, qualifying, Swiss rounds, knockout and big screen for the Autonomous Car Championship. Runs offline on one laptop.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test test/",
+    "e2e": "node --test test/e2e.test.js",
+    "build:web": "node scripts/build-web.mjs"
+  }
+}

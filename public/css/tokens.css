@@ -1,0 +1,98 @@
+/* Shared design tokens for every screen: Race Control, Big Screen, team pages, print.
+   Identity: the championship poster "Campus Autonomous Car Race". Teal sky, cream clouds and logo frames,
+   brick-red title, asphalt road, grass, and the red/cream kerb. Dark surfaces are night asphalt (warm grey),
+   text is cream. Timing and status colours sit in the same band and are always paired with an icon or text. */
+@import url('../fonts/fonts.css');
+
+:root {
+  /* Poster colours (sampled from the artwork) */
+  --sky: #7abbb5;
+  --sky-deep: #5f9f99;
+  --cream: #ede1be;
+  --brick: #ab493e;
+  --brick-bright: #d9634f;
+  --road: #6c655c;
+  --grass: #829f68;
+  --hill: #51655a;
+  --uni-yellow: #f1d22c;
+  --uni-green: #2db04a;
+
+  /* Night asphalt surfaces */
+  --deep: #151714;
+  --bg: #1d1f1c;
+  --bg-2: #181a17;
+  --panel: #262824;
+  --panel-2: #2f312c;
+  --panel-3: #393c35;
+  --line: #343630;
+  --line-2: #474a42;
+  --line-3: #5c5f56;
+
+  /* Cream text; secondary and tertiary keep >= 4.5:1 on --panel */
+  --text: #efe6ca;
+  --text-2: #cbc3a7;
+  --text-3: #a29c86;
+
+  /* Primary action = teal sky with dark ink */
+  --primary: #7abbb5;
+  --primary-hover: #92cbc5;
+  --primary-ink: #0f2b28;
+
+  /* Focus and links */
+  --accent: #8fc9c3;
+  --accent-ink: #0f2b28;
+
+  /* Track halves: the white half is cream, the black half is asphalt-black */
+  --lane-white: #efe6ca;
+  --lane-white-ink: #1c1e1b;
+  --lane-black: #121411;
+  --lane-black-ink: #efe6ca;
+  --lane-black-edge: #4a4c45;
+
+  /* Timing and status. Darker "-ink" versions are for use on the cream white half. */
+  --purple: #a98bf0;
+  --green: #5dbe6a;
+  --yellow: #f1d22c;
+  --red: #e2604f;
+  --orange: #e8994e;
+  --blue: #8fc9c3;
+  --purple-ink: #5b38b0;
+  --green-ink: #1e7a3c;
+  --red-ink: #a33a2c;
+  --orange-ink: #9a5512;
+
+  /* Big screen rows */
+  --row: #252723;
+  --row-2: #1f211d;
+
+  /* The kerb from the poster: red and cream blocks */
+  --kerb: repeating-linear-gradient(90deg, var(--brick) 0 36px, var(--cream) 36px 72px);
+
+  --font-display: 'Barlow Condensed', 'Arial Narrow', 'Segoe UI', sans-serif;
+  --font-ui: 'Barlow', 'Segoe UI', system-ui, sans-serif;
+  --font-pixel: 'Pixelify Sans', 'Barlow Condensed', monospace;
+
+  /* Type scale */
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 15px;
+  --fs-lg: 18px;
+  --fs-xl: 24px;
+  --fs-2xl: 34px;
+  --fs-3xl: 48px;
+
+  /* Spacing scale */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  --radius: 2px;
+  --radius-lg: 3px;
+  --skew: -12deg;
+  --shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
