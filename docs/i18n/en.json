@@ -12,14 +12,25 @@
     "no": "No"
   },
   "web": {
-    "notice": "Browser version: this championship is saved only in this browser, and nobody else can see it. Download backups to keep it safe. For a real event with a big screen and phones, use the laptop version.",
+    "notice": "Browser version: the Teams page is the same for everyone. Race Control and the Big Screen are your own copy, saved only in this browser, and nobody else can see your changes. Download backups to keep it safe. For a real event with a big screen and phones, use the laptop version.",
     "code": "Code, laptop version and instructions on GitHub",
-    "teamPage": "Team page"
+    "teamPage": "Team page",
+    "empty": "Start with an empty event…",
+    "emptyName": "an empty event (no teams or results)"
+  },
+  "teamList": {
+    "title": "Teams",
+    "count": "{n} teams",
+    "empty": "No teams yet.",
+    "failed": "The team list could not be loaded. Check your connection and reload the page."
   },
   "home": {
+    "teams": "Teams",
+    "teamsHelp": "See every team in the championship.",
+    "teamsKicker": "Everyone · no PIN",
     "control": "Race Control",
     "controlHelp": "Teams, inspection, every result and every round. Sign in with any name and the PIN 1234.",
-    "controlKicker": "Start here · PIN 1234",
+    "controlKicker": "Your own copy · PIN 1234",
     "screen": "Big Screen",
     "screenHelp": "Live timing. Open it in a second tab or window of this same browser.",
     "screenKicker": "Second tab or window"

@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./css/base.css">
   <link rel="stylesheet" href="./css/control.css">
   <style>
-    /* The championship poster, with the two ways in underneath: Race Control (operators) and the Big Screen (the hall). */
+    /* The championship poster, with the three ways in underneath: the teams (everyone), Race Control (operators) and the Big Screen (the hall). */
     body { min-height: 100vh; display: flex; flex-direction: column; background: var(--deep); }
     #hero { flex: 1; display: flex; min-height: 0; }
     #hero .poster-art { flex: 1; padding-top: 4vh; }
@@ -17,12 +17,15 @@
     #hero .poster-art .p-art { min-height: 18vh; }
     .door { min-height: 128px !important; }
     .kerb { height: 14px; background: var(--kerb); }
-    .doors { display: grid; grid-template-columns: 1fr 1fr; }
+    .doors { display: grid; grid-template-columns: repeat(3, 1fr); }
     .door { position: relative; display: flex; flex-direction: column; gap: 6px; padding: var(--s5) var(--s6); text-decoration: none; transition: background 0.2s; min-height: 150px; }
+    .door.teams { background: var(--sky); color: var(--deep); }
+    .door.teams .k, .door.teams .d { opacity: 0.85; }
+    .door.teams:hover { background: var(--primary-hover); }
     .door.control { background: var(--cream); color: var(--lane-white-ink); }
     .door.screen { background: var(--deep); color: var(--text); }
     .door .k { font-family: var(--font-ui); font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.6; }
-    .door strong { font-family: var(--font-display); font-weight: 800; font-style: italic; text-transform: uppercase; font-size: clamp(36px, 4.4vw, 64px); line-height: 0.9; }
+    .door strong { font-family: var(--font-display); font-weight: 800; font-style: italic; text-transform: uppercase; font-size: clamp(32px, 3.6vw, 56px); line-height: 0.9; }
     .door .d { font-size: var(--fs-md); max-width: 34em; opacity: 0.75; }
     .door .go { position: absolute; top: var(--s5); right: var(--s6); width: 50px; height: 50px; display: grid; place-items: center; border: 2px solid currentColor; transition: transform 0.2s var(--ease); }
     .door .go .ico { --ico: 24px; }
@@ -31,7 +34,7 @@
     .door.screen:hover { background: var(--bg); }
     #web-note { margin: 0; padding: var(--s4) var(--s6); border-top: 1px solid var(--line); color: var(--text-2); font-size: 14px; }
     #web-note a { color: var(--sky); }
-    @media (max-width: 760px) { .doors { grid-template-columns: 1fr; } }
+    @media (max-width: 900px) { .doors { grid-template-columns: 1fr; } }
   </style>
   <script>globalThis.ACC_WEB = { base: new URL('.', location.href).pathname, repo: 'https://github.com/Temukamakh/campus-autonomous-car-race' }; globalThis.ACC_KEEP_BACKUPS = 30;</script>
   <script type="module" src="./web/runtime.js"></script>
@@ -40,6 +43,12 @@
   <div id="hero"></div>
   <div class="kerb" aria-hidden="true"></div>
   <nav class="doors">
+    <a class="door teams" href="./teams.html">
+      <span class="go" data-icon="flag"></span>
+      <span class="k" data-t="home.teamsKicker"></span>
+      <strong data-t="home.teams"></strong>
+      <span class="d" data-t="home.teamsHelp"></span>
+    </a>
     <a class="door control" href="./control.html">
       <span class="go" data-icon="external"></span>
       <span class="k" data-t="home.controlKicker"></span>

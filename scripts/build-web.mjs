@@ -15,7 +15,7 @@ const HEAD = `  <script>globalThis.ACC_WEB = { base: new URL('.', location.href)
 </head>`;
 
 const page = (html) => html
-  .replace(/(href|src)="\/(control|screen)"/g, '$1="./$2.html"')
+  .replace(/(href|src)="\/(control|screen|teams)"/g, '$1="./$2.html"')
   .replace(/(href|src)="\//g, '$1="./')
   .replace(/from '\/js\//g, "from './js/")
   .replace('</head>', HEAD);

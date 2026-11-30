@@ -3,13 +3,16 @@
 Timing, qualifying, Swiss rounds, knockout, timetable and the big screen for the championship.
 ## ▶ [Open the app in your browser](https://temukamakh.github.io/campus-autonomous-car-race/)
 
-**<https://temukamakh.github.io/campus-autonomous-car-race/>** · nothing to install, no account. Open **Race Control**, type any name and the PIN **1234**.
+**<https://temukamakh.github.io/campus-autonomous-car-race/>** · nothing to install, no account.
 
-![The home page, with Race Control and the Big Screen](readme-images/home.png)
+- **[See all the teams](https://temukamakh.github.io/campus-autonomous-car-race/teams.html)**: open to everyone, no PIN.
+- **Race Control:** type any name and the PIN **1234**.
+
+![The home page, with Teams, Race Control and the Big Screen](readme-images/home.png)
 
 | Big screen | Teams |
 |---|---|
-| ![Big screen during the Swiss rounds](readme-images/big-screen.png) | ![Teams tab in Race Control](readme-images/teams.png) |
+| ![Big screen during the Swiss rounds](readme-images/big-screen.png) | ![The public Teams page](readme-images/teams.png) |
 
 ## Which version should I use?
 
@@ -19,7 +22,7 @@ Both versions run the same code and the same rules, and a backup from one can be
 |---|---|---|
 | Best for | Trying the app, practising, planning, small events on one computer | **The real event** |
 | Install | Nothing | Node.js, then `START.bat` (Windows) |
-| Where the data is | Only in your own browser. Nobody else can see or change it. | On the organiser laptop |
+| Where the data is | The Teams page is the same for everyone. Race Control and results are only in your own browser, where nobody else can see or change them. | On the organiser laptop |
 | Big screen | In another tab or window of the same browser (you can drag it to a projector) | Any computer on the hall's Wi-Fi |
 | Several operators, team pages on phones, QR codes | No | Yes |
 | Internet | Needed to open the site | Not needed |
@@ -27,7 +30,7 @@ Both versions run the same code and the same rules, and a backup from one can be
 **Using the browser version:**
 
 1. Open the [link](https://temukamakh.github.io/campus-autonomous-car-race/) → **Race Control**. Type any name and the PIN **1234**.
-2. **Teams → Import CSV.** To try it with example teams, paste in the contents of [samples/demo-teams.csv](samples/demo-teams.csv).
+2. Your copy starts with the registered teams. To use your own teams instead, go to **Data → Start with an empty event…**, then **Teams → Import CSV**. [samples/demo-teams.csv](samples/demo-teams.csv) has example teams. The public Teams page doesn't change.
 3. Follow [Day 1](#day-1-in-the-app) and [Day 2](#day-2-in-the-app-swiss-rounds) below. They are the same in both versions.
 4. Open **Big Screen** in a second window of the same browser. It updates live.
 5. Use **Data → Download a backup now** to keep your event safe. If you clear this site's data, or use a private window, the event is deleted. To move an event to another computer, or to the laptop version, use **Data → Restore from a file…** there.
@@ -242,6 +245,7 @@ Keep racing on the organiser laptop: it does not need the network. The big scree
 ```
 npm test                                     # all tests (unit, simulations, end-to-end)
 npm run e2e                                  # only the end-to-end tests; saves screenshots/*.png
+npm run export:teams                         # update the public team list from data/ (no people's names)
 npm run build:web                            # rebuild the browser version in docs/
 node server/index.js --port 8090 --data data-demo
 ```
@@ -250,7 +254,9 @@ The end-to-end test drives the Edge (or Chrome) already installed on the laptop 
 
 **The browser version** is in `docs/`, which GitHub Pages publishes. It runs the server code from `server/` unchanged inside the page. The files in `web/` stand in for the parts of Node.js that a browser doesn't have, and the event is stored in IndexedDB. Don't edit `docs/` by hand: change the app, run `npm run build:web` and commit the result. A test fails if `docs/` is out of date. If you publish your own copy, change the repository address in `scripts/build-web.mjs`.
 
-Never commit real team lists, the `data/` folder or backups. They contain people's names. `.gitignore` already leaves them out.
+**To update the teams on the website:** change them in the laptop version, then run `npm run export:teams` and `npm run build:web`, and commit and push. The Teams page then shows the new list to everyone. Copies that visitors have already opened keep the teams they have.
+
+The public list, `web/teams.json`, only has each team's number, name, code, colour and university. A test fails if anything else is added. Never commit other team lists, the `data/` folder or backups: they contain students' names. `.gitignore` leaves out `data/`, backups and `registered-*.csv`, but not a team list saved under another name.
 
 Text shown in the app comes from `public/i18n/en.json`. A translation is a copy of that file in another language.
 

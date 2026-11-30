@@ -2,6 +2,7 @@
 //
 // - Requests to /api/... are answered by server/http.js in this tab instead of going over the network.
 // - The championship is kept in this browser's storage (IndexedDB). Nothing is sent to anyone.
+// - A new copy starts with the registered teams (web/teams.json, which has no students' names in it).
 // - Several tabs can be open (Race Control + big screen). A lock makes them take turns, each one loads the newest
 //   data before it answers, and live updates travel between the tabs over a BroadcastChannel.
 import { Buffer } from './node/buffer.js';
@@ -22,6 +23,7 @@ let db;
 let store;
 let server;
 let stamp = null; // identifies the saved version this tab has loaded
+let teamsAdded = false; // the registered teams are offered to each copy only once
 let outbox = []; // live updates waiting for the data to be saved
 
 // ---------------------------------------------------------------- storage
@@ -48,6 +50,7 @@ function save() {
   const tx = idb.transaction(['main', 'files'], 'readwrite', { durability: 'strict' });
   tx.objectStore('main').put(record, 'db');
   tx.objectStore('main').put(next, 'stamp');
+  if (teamsAdded) tx.objectStore('main').put(true, 'teamsAdded');
   for (const [path, file] of vfs.pending()) {
     if (file) tx.objectStore('files').put(file, path);
     else tx.objectStore('files').delete(path);
@@ -100,8 +103,17 @@ function loadSqlJs() {
   });
 }
 
+const loadTeams = () => realFetch(new URL('./teams.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+
+/** Put the registered teams into a copy that is still empty. Never touches a copy that has its own teams or heats. */
+function addTeams(teams) {
+  const used = db.value('SELECT (SELECT count(*) FROM teams) + (SELECT count(*) FROM heats)');
+  if (!used) for (const team of teams) store.createTeam('Registered teams', team);
+  teamsAdded = true;
+}
+
 async function start() {
-  const SQL = await loadSqlJs();
+  const [SQL, teams] = await Promise.all([loadSqlJs(), loadTeams()]);
   idb = await openStorage();
   const [{ openDb }, { Store }, { createApp }] = await Promise.all([
     import('../server/db.js'), import('../server/store.js'), import('../server/http.js'),
@@ -116,8 +128,10 @@ async function start() {
     store.rev = record?.rev ?? 0;
     server = createApp({ store, publicDir: '' });
     await openStream(server, (message) => { if (message.includes('event: ')) outbox.push(message); });
+    const offer = teams && !(await read('main', 'teamsAdded')); // if the list could not be loaded, try again next time
+    if (offer) addTeams(teams);
     outbox = [];
-    if (!record) await save();
+    if (!record || offer) await save();
   });
 }
 

@@ -3,7 +3,7 @@ import { h, replace, openModal, toast } from '../lib/dom.js';
 import { t } from '../lib/i18n.js';
 import { api, download, session } from '../lib/api.js';
 import { icon, callout } from '../lib/ui.js';
-import { pageUrl } from '../lib/paths.js';
+import { WEB, pageUrl } from '../lib/paths.js';
 
 export function createDataTab(app) {
   const pairingSelect = h('select', { class: 'input', style: { maxWidth: '260px' } });
@@ -47,7 +47,8 @@ export function createDataTab(app) {
           h('div', { class: 'row wrap' },
             h('button', { class: 'btn btn-primary', onclick: () => dl('/api/backup', 'backup.json') }, icon('download'), t('data.downloadBackup')),
             h('button', { class: 'btn', onclick: async () => { if (await app.call(api.post('/api/backups'), t('data.saved'))) loadBackups(); } }, t('data.saveNow')),
-            h('button', { class: 'btn btn-danger', onclick: () => fileInput.click() }, icon('upload'), t('data.restoreFile')), fileInput),
+            h('button', { class: 'btn btn-danger', onclick: () => fileInput.click() }, icon('upload'), t('data.restoreFile')), fileInput,
+            WEB ? h('button', { class: 'btn btn-danger', onclick: startEmpty }, icon('trash'), t('web.empty')) : null),
           folder,
           h('div', { style: { maxHeight: '460px', overflow: 'auto' } }, h('table', { class: 'tbl' },
             h('thead', {}, h('tr', {}, h('th', {}, t('data.when')), h('th', {}, t('data.what')), h('th', { class: 'r' }, t('data.size')), h('th'))),
@@ -61,6 +62,14 @@ export function createDataTab(app) {
     try { data = JSON.parse(await f.text()); } catch { toast(t('data.badFile'), 'error'); return; }
     confirmRestore(app, { data }, f.name);
   });
+
+  /** Browser version: it starts with the registered teams, so offer a clean start too (settings and PIN are kept). */
+  async function startEmpty() {
+    const data = await app.call(api.get('/api/backup'));
+    if (!data) return;
+    for (const table of Object.keys(data.tables)) if (table !== 'meta' && table !== 'settings') data.tables[table] = [];
+    confirmRestore(app, { data }, t('web.emptyName'));
+  }
 
   async function loadBackups() {
     try {

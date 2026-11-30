@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { scryptSync, timingSafeEqual, randomInt } from '../web/node/crypto.js';
 import { Buffer as WebBuffer } from '../web/node/buffer.js';
 import { build } from '../scripts/build-web.mjs';
+import { openDb } from '../server/db.js';
+import { Store } from '../server/store.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const list = (dir) => fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
@@ -23,6 +25,14 @@ test('PIN hashes are identical to the laptop version, so backups work in both', 
   assert.ok(timingSafeEqual(a, WebBuffer.from('00ff10', 'hex')));
   assert.ok(!timingSafeEqual(a, WebBuffer.from('00ff11', 'hex')));
   for (let i = 0; i < 200; i++) { const n = randomInt(3, 7); assert.ok(Number.isInteger(n) && n >= 3 && n < 7); }
+});
+
+test('the published team list is valid and has no personal data', () => {
+  const teams = JSON.parse(fs.readFileSync(path.join(root, 'web', 'teams.json'), 'utf8'));
+  for (const t of teams) assert.deepEqual(Object.keys(t), ['number', 'name', 'code', 'color', 'university']);
+  const store = new Store(openDb(':memory:'));
+  for (const t of teams) store.createTeam('test', t); // throws on a duplicate number, a bad code or colour
+  assert.equal(store.teamRows().length, teams.length);
 });
 
 test('the built site has no Node imports and no addresses that break inside a GitHub Pages folder', () => {

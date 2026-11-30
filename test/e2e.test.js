@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser, findBrowser } from './cdp.js';
-import { startStaticSite, checkBrowserVersion } from './web-checks.js';
+import { startStaticSite, checkBrowserVersion, checkPublishedTeams } from './web-checks.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -31,7 +31,7 @@ async function startServer() {
 // The same championship is run on both versions of the app.
 const VERSIONS = [
   { name: 'laptop version', start: startServer, shots: path.join(root, 'screenshots') },
-  { name: 'browser version', start: () => startStaticSite(path.join(root, 'docs')), shots: path.join(root, 'screenshots', 'web'), web: true },
+  { name: 'browser version', start: () => startStaticSite(path.join(root, 'docs'), { teams: [] }), shots: path.join(root, 'screenshots', 'web'), web: true },
 ];
 
 // Helpers injected into the Race Control page. They drive the UI the way an operator does: clicks and keys.
@@ -215,6 +215,15 @@ for (const { name: version, start, shots, web } of VERSIONS) test(`end-to-end, $
     await team.goto(server.url('/team/1'));
     await team.waitFor('document.body.innerText.toUpperCase().includes("FINAL POSITION")', 8000);
 
+    // The public teams page needs no PIN
+    const list = await browser.open(server.url('/teams'), { width: 1440, height: 900 });
+    if (!web) {
+      await list.waitFor('document.querySelectorAll("a.tl-card").length === 4');
+      assert.equal(await list.eval('return document.querySelector("a.tl-card").href;'), server.url('/team/1'));
+    } else await list.waitFor('document.querySelector(".tl-wrap")');
+    assert.deepEqual(list.errors, []);
+    list.close();
+
     mark('knockout done');
     for (const v of ['knockout', 'classification', 'welcome']) {
       await screen.goto(server.url(`/screen?view=${v}`));
@@ -249,6 +258,20 @@ for (const { name: version, start, shots, web } of VERSIONS) test(`end-to-end, $
     assert.deepEqual(server.missing, []);
     assert.deepEqual([...control.errors, ...screen.errors, ...team.errors, ...printPage.errors], []);
     for (const p of [control, screen, team, printPage]) p.close();
+  } finally {
+    await browser.close();
+    server.stop();
+  }
+});
+
+test('browser version: every visitor sees the published teams', { skip: !findBrowser() && 'no Edge/Chrome installed', timeout: 120000 }, async () => {
+  const docs = path.join(root, 'docs');
+  const official = JSON.parse(fs.readFileSync(path.join(docs, 'web', 'teams.json'), 'utf8'));
+  const server = await startStaticSite(docs);
+  const browser = await launchBrowser();
+  try {
+    await checkPublishedTeams({ browser, server, official, shots: path.join(root, 'screenshots', 'web') });
+    assert.deepEqual(server.missing, []);
   } finally {
     await browser.close();
     server.stop();

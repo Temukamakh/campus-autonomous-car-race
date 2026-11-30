@@ -12,7 +12,7 @@ const MIME = {
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon',
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.woff2': 'font/woff2', '.csv': 'text/csv; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
 };
-const PAGES = { '/': 'index.html', '/control': 'control.html', '/screen': 'screen.html', '/print': 'print.html' };
+const PAGES = { '/': 'index.html', '/control': 'control.html', '/screen': 'screen.html', '/print': 'print.html', '/teams': 'teams.html' };
 const stampName = () => new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
 
 export function createApp({ store, publicDir }) {

@@ -12,10 +12,16 @@ const TYPES = {
 };
 
 /** The browser version the way GitHub Pages serves it: plain files in a subfolder, no server code at all. */
-export async function startStaticSite(docs) {
+/** teams: replaces the published team list (the championship test needs to start empty). */
+export async function startStaticSite(docs, { teams } = {}) {
   const missing = [];
+  const site = { teams };
   const server = http.createServer((req, res) => {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (site.teams && p === `${FOLDER}web/teams.json`) {
+      res.writeHead(200, { 'Content-Type': TYPES['.json'] }).end(JSON.stringify(site.teams));
+      return;
+    }
     const file = path.join(docs, p.startsWith(FOLDER) ? p.slice(FOLDER.length) || 'index.html' : 'outside-the-folder');
     if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
       if (p !== '/favicon.ico') missing.push(`${req.method} ${req.url}`);
@@ -27,11 +33,11 @@ export async function startStaticSite(docs) {
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}${FOLDER}`;
-  return {
+  return Object.assign(site, {
     missing,
     url: (p) => base + (p === '/' ? '' : p.replace(/^\/team\/(\d+)$/, 'team.html?team=$1').replace(/^\/(\w+)/, '$1.html')),
     stop: () => { server.closeAllConnections(); server.close(); },
-  };
+  });
 }
 
 // Runs inside the page, signed in as the operator
@@ -52,7 +58,7 @@ export async function checkBrowserVersion({ browser, server, control, screen, sh
   await home.waitFor('document.querySelector("#hero .poster-art") && !document.querySelector("#web-note").hidden');
   await home.screenshot(path.join(shots, 'home.png'));
   assert.deepEqual(await home.eval('return [...document.querySelectorAll("nav a")].map((a) => a.href);'),
-    [server.url('/control'), server.url('/screen')]);
+    [server.url('/teams'), server.url('/control'), server.url('/screen')]);
 
   // The event survives leaving and reopening the page
   const before = await control.eval(SUMMARY);
@@ -111,4 +117,67 @@ export async function checkBrowserVersion({ browser, server, control, screen, sh
 
   assert.deepEqual(home.errors, []);
   home.close();
+}
+
+/** What every visitor sees: the published teams, without a PIN, whatever happens in their own copy. */
+export async function checkPublishedTeams({ browser, server, official, shots }) {
+  const page = await browser.open(server.url('/teams'), { width: 1440, height: 900 });
+  const shown = 'return [...document.querySelectorAll(".tl-card")].map((c) => [...c.children].map((x) => x.textContent));';
+  const expected = official.map((x) => [`#${x.number}`, x.code, x.name, x.university]);
+  await page.waitFor('document.querySelector(".tl-card")');
+  assert.deepEqual(await page.eval(shown), expected);
+  await page.screenshot(path.join(shots, 'teams.png'));
+  await page.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  assert.ok(await page.eval('return document.documentElement.scrollWidth <= innerWidth;'), 'no sideways scrolling on a phone');
+  await page.screenshot(path.join(shots, 'teams-phone.png'));
+
+  // A visitor who opened the site before the teams were added (an empty saved copy) gets them too
+  const control = await browser.open(server.url('/control'), { width: 1440, height: 900 });
+  const names = `${CALL} return (await state()).teams.map((x) => [x.number, x.name, x.code, x.color, x.university, x.members.length]);`;
+  const full = official.map((x) => [x.number, x.name, x.code, x.color, x.university, 0]);
+  assert.deepEqual(await control.eval(names), full);
+  await control.eval(`${CALL} await state(); const req = indexedDB.open('campus-autonomous-car-race');
+    const idb = await new Promise((r) => { req.onsuccess = () => r(req.result); });
+    const tx = idb.transaction('main', 'readwrite');
+    for (const key of ['db', 'stamp', 'teamsAdded']) tx.objectStore('main').delete(key);
+    await new Promise((r) => { tx.oncomplete = r; }); idb.close();`);
+  const old = server.teams;
+  server.teams = []; // the site before the teams were added (any page adds them, so switch before opening one)
+  await control.goto(server.url('/print?what=standings'));
+  await control.goto(server.url('/control'));
+  assert.deepEqual(await control.eval(names), []);
+  await control.eval(`${CALL} await state(); const req = indexedDB.open('campus-autonomous-car-race');
+    const idb = await new Promise((r) => { req.onsuccess = () => r(req.result); });
+    const tx = idb.transaction('main', 'readwrite'); tx.objectStore('main').delete('teamsAdded');
+    await new Promise((r) => { tx.oncomplete = r; }); idb.close();`);
+  server.teams = old;
+  await control.goto(server.url('/teams'));
+  await control.goto(server.url('/control'));
+  assert.deepEqual(await control.eval(names), full);
+
+  // "Start with an empty event" really empties this copy, the teams do not come back, and the PIN still works.
+  // The public list does not change.
+  await control.waitFor('document.querySelector("form input[type=password]")');
+  await control.eval(`const [name, pin] = document.querySelectorAll('form input'); name.value = 'Visitor'; pin.value = '1234';
+    document.querySelector('form').requestSubmit();`);
+  await control.waitFor('document.querySelector(".topbar")');
+  await control.eval('location.hash = "#data";');
+  const button = (text) => `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '${text}')`;
+  await control.waitFor(button('Start with an empty event…'));
+  await control.screenshot(path.join(shots, 'control-data-empty.png'));
+  await control.eval(`${button('Start with an empty event…')}.click();`);
+  await control.waitFor('document.querySelector(".dialog input")');
+  await control.eval(`document.querySelector('.dialog input').value = 'RESTORE';
+    [...document.querySelectorAll('.dialog footer button')].pop().click();`);
+  await control.waitFor('document.querySelector("form input[type=password]")');
+  assert.deepEqual(await control.eval(names), []);
+  await control.goto(server.url('/teams'));
+  await control.waitFor('document.querySelector(".tl-card")');
+  assert.deepEqual(await control.eval(shown), expected);
+  await control.goto(server.url('/control'));
+  assert.deepEqual(await control.eval(names), [], 'the teams are offered only once');
+  assert.equal(await control.eval(`${CALL} return (await call('POST', '/api/login', { name: 'Visitor', pin: '1234' })).status;`), 200);
+
+  assert.deepEqual([...page.errors, ...control.errors], []);
+  for (const p of [page, control]) p.close();
 }
