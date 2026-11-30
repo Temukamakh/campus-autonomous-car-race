@@ -1,7 +1,7 @@
 // Public list of the teams (/teams). Read-only, no PIN.
 // Laptop version: the teams in the event, updated live, each one linking to its team page.
 // Browser version: the published list (web/teams.json), so every visitor sees the same teams,
-// whatever they have changed in their own private copy. It has no students' names in it.
+// whatever they have changed in their own private copy.
 import { h, replace } from '../lib/dom.js';
 import { t, loadI18n } from '../lib/i18n.js';
 import { api, liveUpdates } from '../lib/api.js';
@@ -26,6 +26,7 @@ function card(team) {
     h('span', { class: 'tl-no' }, `#${team.number}`),
     h('span', { class: 'tl-code' }, h('span', { class: 'bar' }), h('b', {}, team.code)),
     h('span', { class: 'tl-name' }, team.name),
+    h('span', { class: 'tl-members' }, team.members.map((name) => h('span', {}, name))),
     h('span', { class: 'tl-uni' }, team.university),
   ];
   return h('li', { style: { '--c': team.color } },

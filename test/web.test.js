@@ -27,9 +27,12 @@ test('PIN hashes are identical to the laptop version, so backups work in both', 
   for (let i = 0; i < 200; i++) { const n = randomInt(3, 7); assert.ok(Number.isInteger(n) && n >= 3 && n < 7); }
 });
 
-test('the published team list is valid and has no personal data', () => {
+test('the published team list is valid, and the only personal data in it is members\' names', () => {
   const teams = JSON.parse(fs.readFileSync(path.join(root, 'web', 'teams.json'), 'utf8'));
-  for (const t of teams) assert.deepEqual(Object.keys(t), ['number', 'name', 'code', 'color', 'university']);
+  for (const t of teams) {
+    assert.deepEqual(Object.keys(t), ['number', 'name', 'code', 'color', 'university', 'members']);
+    for (const m of t.members) assert.doesNotMatch(m, /@|\d/, 'a name, not an e-mail address or phone number');
+  }
   const store = new Store(openDb(':memory:'));
   for (const t of teams) store.createTeam('test', t); // throws on a duplicate number, a bad code or colour
   assert.equal(store.teamRows().length, teams.length);

@@ -2,7 +2,7 @@
 //
 // - Requests to /api/... are answered by server/http.js in this tab instead of going over the network.
 // - The championship is kept in this browser's storage (IndexedDB). Nothing is sent to anyone.
-// - A new copy starts with the registered teams (web/teams.json, which has no students' names in it).
+// - A new copy starts with the registered teams (web/teams.json).
 // - Several tabs can be open (Race Control + big screen). A lock makes them take turns, each one loads the newest
 //   data before it answers, and live updates travel between the tabs over a BroadcastChannel.
 import { Buffer } from './node/buffer.js';

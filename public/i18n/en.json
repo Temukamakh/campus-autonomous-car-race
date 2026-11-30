@@ -14,7 +14,7 @@
     "failed": "The team list could not be loaded. Check your connection and reload the page."
   },
   "home": {
-    "teams": "Teams", "teamsHelp": "See every team in the championship.", "teamsKicker": "Everyone · no PIN",
+    "teams": "Teams", "teamsHelp": "See every team in the championship and its members.", "teamsKicker": "Everyone · no PIN",
     "control": "Race Control", "controlHelp": "Teams, inspection, every result and every round. Operators sign in with the PIN.",
     "controlKicker": "Operators · PIN",
     "screen": "Big Screen", "screenHelp": "Live timing for the projector or TV in the hall. Read-only, opens full-screen.",

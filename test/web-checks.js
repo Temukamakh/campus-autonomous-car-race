@@ -123,7 +123,7 @@ export async function checkBrowserVersion({ browser, server, control, screen, sh
 export async function checkPublishedTeams({ browser, server, official, shots }) {
   const page = await browser.open(server.url('/teams'), { width: 1440, height: 900 });
   const shown = 'return [...document.querySelectorAll(".tl-card")].map((c) => [...c.children].map((x) => x.textContent));';
-  const expected = official.map((x) => [`#${x.number}`, x.code, x.name, x.university]);
+  const expected = official.map((x) => [`#${x.number}`, x.code, x.name, x.members.join(''), x.university]);
   await page.waitFor('document.querySelector(".tl-card")');
   assert.deepEqual(await page.eval(shown), expected);
   await page.screenshot(path.join(shots, 'teams.png'));
@@ -133,8 +133,8 @@ export async function checkPublishedTeams({ browser, server, official, shots }) 
 
   // A visitor who opened the site before the teams were added (an empty saved copy) gets them too
   const control = await browser.open(server.url('/control'), { width: 1440, height: 900 });
-  const names = `${CALL} return (await state()).teams.map((x) => [x.number, x.name, x.code, x.color, x.university, x.members.length]);`;
-  const full = official.map((x) => [x.number, x.name, x.code, x.color, x.university, 0]);
+  const names = `${CALL} return (await state()).teams.map((x) => [x.number, x.name, x.code, x.color, x.university, x.members]);`;
+  const full = official.map((x) => [x.number, x.name, x.code, x.color, x.university, x.members]);
   assert.deepEqual(await control.eval(names), full);
   await control.eval(`${CALL} await state(); const req = indexedDB.open('campus-autonomous-car-race');
     const idb = await new Promise((r) => { req.onsuccess = () => r(req.result); });

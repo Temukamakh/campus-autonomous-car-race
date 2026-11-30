@@ -62,4 +62,6 @@ a.tl-card:hover { background: var(--panel-2); }
 .tl-code b { font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 36px; line-height: 1; }
 .tl-no { grid-area: 1 / 2; color: var(--text-3); font-size: var(--fs-sm); font-weight: 600; }
 .tl-name { grid-column: 1 / -1; font-size: var(--fs-lg); font-weight: 600; overflow-wrap: anywhere; }
-.tl-uni { grid-column: 1 / -1; color: var(--text-2); font-size: var(--fs-sm); }
+.tl-members { grid-column: 1 / -1; color: var(--text); font-size: var(--fs-md); line-height: 1.45; overflow-wrap: anywhere; }
+.tl-members span { display: block; }
+.tl-uni { grid-column: 1 / -1; color: var(--text-3); font-size: var(--fs-sm); }

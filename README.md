@@ -245,7 +245,7 @@ Keep racing on the organiser laptop: it does not need the network. The big scree
 ```
 npm test                                     # all tests (unit, simulations, end-to-end)
 npm run e2e                                  # only the end-to-end tests; saves screenshots/*.png
-npm run export:teams                         # update the public team list from data/ (no people's names)
+npm run export:teams                         # update the public team list from data/ (includes members' names)
 npm run build:web                            # rebuild the browser version in docs/
 node server/index.js --port 8090 --data data-demo
 ```
@@ -256,7 +256,7 @@ The end-to-end test drives the Edge (or Chrome) already installed on the laptop 
 
 **To update the teams on the website:** change them in the laptop version, then run `npm run export:teams` and `npm run build:web`, and commit and push. The Teams page then shows the new list to everyone. Copies that visitors have already opened keep the teams they have.
 
-The public list, `web/teams.json`, only has each team's number, name, code, colour and university. A test fails if anything else is added. Never commit other team lists, the `data/` folder or backups: they contain students' names. `.gitignore` leaves out `data/`, backups and `registered-*.csv`, but not a team list saved under another name.
+The public list, `web/teams.json`, only has each team's number, name, code, colour, university and members' names. A test fails if another field is added, or if an e-mail address or phone number is in a name. Only publish the names of students who agreed to it. If someone wants their name removed, take it out in **Teams → Edit** and update the website as above. Their name disappears from the Teams page, but it stays in this repository's history and in copies visitors already have. Never commit other team lists, the `data/` folder or backups: they can contain private details. `.gitignore` leaves out `data/`, backups and `registered-*.csv`, but not a team list saved under another name.
 
 Text shown in the app comes from `public/i18n/en.json`. A translation is a copy of that file in another language.
 

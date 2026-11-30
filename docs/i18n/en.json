@@ -26,7 +26,7 @@
   },
   "home": {
     "teams": "Teams",
-    "teamsHelp": "See every team in the championship.",
+    "teamsHelp": "See every team in the championship and its members.",
     "teamsKicker": "Everyone · no PIN",
     "control": "Race Control",
     "controlHelp": "Teams, inspection, every result and every round. Sign in with any name and the PIN 1234.",
