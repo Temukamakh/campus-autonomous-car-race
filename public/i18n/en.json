@@ -33,15 +33,15 @@
   "timetable": {
     "help": "Both days, planned from the start times, breaks and team count.",
     "planFor": "Plan for", "teams": "teams", "editTimes": "Times and breaks", "print": "Print",
-    "day1": "Day 1 · inspection and qualifying", "day2": "Day 2 · Swiss rounds and knockout",
+    "day1": "Day 1 · inspection and qualifying", "day2": "Day 2 · group stage and knockout",
     "endsAt": "Ends at {time}", "overrun": "{n} min past the end of the day",
     "heats": "{n} heats", "minutes": "{n} min", "estimate": "estimate", "pausedForLunch": "Paused for lunch at {time}",
     "ko": "Knockout · top {n}",
     "block": { "inspection": "Inspection", "practice": "Practice", "lunch": "Lunch", "awards": "Awards" },
-    "suggestion": "Rounds that fit", "suggestText": "For {n} teams and days ending at {end}: {rounds} Swiss rounds, {c}.",
+    "suggestion": "Rounds that fit", "suggestText": "For {n} teams and days ending at {end}: {rounds} group rounds, {c}.",
     "withC": "with qualifying round C", "withoutC": "without round C",
     "tooLong": "Even the shortest format does not fit the day. Start earlier, shorten the breaks, or lower the minutes per heat.",
-    "useRounds": "Use {n} Swiss rounds", "roundsMatch": "{n} Swiss rounds planned", "addC": "Add round C", "dropC": "Drop round C",
+    "useRounds": "Use {n} group rounds", "roundsMatch": "{n} group rounds planned", "addC": "Add round C", "dropC": "Drop round C",
     "next": "Next heats", "planned": "Planned", "estimated": "Estimated",
     "late": "Running {n} min late.", "lateHelp": "The next heat was planned for {time}.", "ahead": "{n} min ahead of the plan.", "onTime": "On time",
     "lateShort": "+{n} min", "aheadShort": "{n} min early", "chipHelp": "Next heat against the timetable"
@@ -53,7 +53,7 @@
     "pairings": "Pairings to pin on the wall",
     "sheet": {
       "qualifying": "Ranking with best white, best black and total.", "pairings": "Who races whom, on which half, at about what time.",
-      "standings": "Swiss table after the latest round.", "classification": "Final order and the awards.", "timetable": "Both days, block by block."
+      "standings": "Group stage standings.", "classification": "Final order and the awards.", "timetable": "Both days, block by block."
     },
     "backups": "Backups",
     "backupsHelp": "Everything is saved the moment it is entered. On top of that, a full backup file is written after every round and every time the server starts. Copy the latest one to a USB stick during breaks.",
@@ -70,7 +70,7 @@
   "print": {
     "button": "Print / Save as PDF", "help": "To get a PDF, choose “Save as PDF” as the printer.",
     "printed": "Printed {at}", "computed": "Calculated from the raw results",
-    "qualifying": "Qualifying results", "standings": "Swiss standings", "classification": "Final classification", "classificationProvisional": "Classification (provisional)",
+    "qualifying": "Qualifying results", "standings": "Group standings", "classification": "Final classification", "classificationProvisional": "Classification (provisional)",
     "timetable": "Timetable", "timetableFor": "Planned for {n} teams at {mph} minutes per heat. Times shift if the event runs late.",
     "qualiNote": "Order: both halves, then one half, then no valid time. Ties: best single run, then progress, then race number.",
     "afterRound": "After round {n} of {of}", "time": "About", "raced": "raced", "noHeats": "No heats yet",
@@ -90,17 +90,17 @@
     "fastest": "Fastest run", "message": "Message", "textPlaceholder": "e.g. Lunch break until 13:00", "showText": "Show", "forTeam": "With a team", "showWithTeam": "Show with team", "clear": "Clear banners and lights",
     "autoInfo": "Automatic: follows the event ({phase}). Rotation: {list}. Each new result is shown for a few seconds.",
     "forced": "The big screen is fixed on “{view}”. Choose Automatic to let it follow the event again.",
-    "phase": { "setup": "before qualifying", "qualifying": "qualifying", "swiss": "Swiss rounds", "knockout": "knockout", "finished": "finished" },
+    "phase": { "setup": "before qualifying", "qualifying": "qualifying", "groups": "group stage", "swiss": "group stage", "knockout": "knockout", "finished": "finished" },
     "view": { "auto": "Automatic", "tower": "Timing tower", "ontrack": "On track", "quali": "Qualifying", "standings": "Standings", "knockout": "Knockout", "results": "Last result", "upcoming": "Coming up", "classification": "Classification", "welcome": "Welcome" },
     "viewHelp": {
       "auto": "Follows the event phase", "tower": "Leaderboard + current heat", "ontrack": "The two cars, full screen", "quali": "Best white, black, total",
-      "standings": "Swiss table", "knockout": "The bracket", "results": "Last heat with penalties", "upcoming": "Next heats and times",
+      "standings": "Group standings", "knockout": "The bracket", "results": "Last heat with penalties", "upcoming": "Next heats and times",
       "classification": "Podium, final order, awards", "welcome": "Title screen"
     }
   },
   "team": {
     "live": "Live", "offline": "Offline", "notFound": "Team not found", "notFoundHelp": "There is no team with race number {n}.",
-    "position": "Position", "finalPos": "Final position", "swissPos": "Swiss standings", "qualiPos": "Qualifying",
+    "position": "Position", "finalPos": "Final position", "swissPos": "Group standings", "qualiPos": "Qualifying",
     "ptsWins": "{p} pts · {w} wins", "total": "Total {t}", "points": "Points", "wins": "{n} wins", "best": "Best time", "bestHelp": "Fastest valid run",
     "nextHeat": "Next heat", "now": "Now", "heatsBefore": "{n} heat(s) before", "alone": "runs alone", "noNext": "No heat scheduled yet.",
     "penalty": "{raw} + {s} s penalty", "late": "The event is running {n} min late; the time above already includes it.", "runs": "Runs ({n})", "noRuns": "No runs yet.",
@@ -109,20 +109,20 @@
   "ko": {
     "roundName": { "R16": "Round of 16", "QF": "Quarter-final", "SF": "Semi-final", "3P": "3rd place", "F": "Final" },
     "raceN": "Race {n}", "duel": "Duel", "winner": "Winner", "race1": "Race 1", "race2": "Race 2", "total": "Total", "tbd": "to be decided", "seed": "Seed",
-    "sizeInfo": "Top {n} of the Swiss standings", "sizeWillBe": "Top {n} of the Swiss standings will qualify",
-    "generate": "Generate knockout (top {n})", "notYet": "The knockout is generated after the last Swiss round.",
+    "sizeInfo": "Top {n} from the group stage", "sizeWillBe": "Top {n} from the group stage will qualify",
+    "generate": "Generate knockout (top {n})", "notYet": "The knockout is generated after the group stage finishes.",
     "previewTitle": "Knockout: top {n}",
-    "previewHelp": "Seeds are the Swiss standings (withdrawn teams left out). Every match is two races with halves swapped. Seeds 1 and 2 can only meet in the final.",
+    "previewHelp": "Seeds come from the group stage (withdrawn teams left out). Seeds 1 and 2 can only meet in the final.",
     "firstRound": "First round", "confirm": "Confirm and add to queue", "created": "Knockout generated. First-round races added to the queue.",
     "discardConfirm": "Discard the knockout? None of its races have run.",
-    "reason": { "both": "Won both races", "time": "Lower total time", "progress": "More total progress", "seed": "Higher Swiss position", "walkover": "Walkover" },
+    "reason": { "both": "Won both races", "time": "Lower total time", "progress": "More total progress", "seed": "Higher group stage seed", "walkover": "Walkover" },
     "enterRace": "Enter race {n}", "correctRace": "Correct race {n}",
     "swapHelp": "Swap halves for race 1 (race 2 swaps back automatically)",
-    "classification": "Final classification", "how": "Decided by", "swissPos": "Swiss", "final": "Final", "provisional": "Provisional",
-    "howName": { "champion": "Champion", "final": "Final", "third": "3rd-place match", "sf": "Semi-final", "qf": "Quarter-final", "r16": "Round of 16", "swiss": "Swiss standings" },
+    "classification": "Final classification", "how": "Decided by", "swissPos": "Groups", "final": "Final", "provisional": "Provisional",
+    "howName": { "champion": "Champion", "final": "Final", "third": "3rd-place match", "sf": "Semi-final", "qf": "Quarter-final", "r16": "Round of 16", "swiss": "Group stage" },
     "awards": "Awards",
     "award": {
-      "fastest": "Fastest run of the championship", "qualifier": "Best qualifier", "points": "Most points in the Swiss rounds",
+      "fastest": "Fastest run of the championship", "qualifier": "Best qualifier", "points": "Most points in the group stage",
       "notPublished": "Qualifying not published yet", "pts": "{n} pts"
     }
   },
@@ -289,7 +289,7 @@
     "published": "Qualifying ranking published."
   },
   "settings": {
-    "group": { "event": "Event", "race": "Runs and penalties", "qualifying": "Qualifying", "points": "Swiss rounds and points", "planning": "Planning" },
+    "group": { "event": "Event", "race": "Runs and penalties", "qualifying": "Qualifying", "points": "Group stage points", "planning": "Planning" },
     "swissRounds": "Number of Swiss rounds",
     "saved": "Settings saved. Everything has been recalculated.",
     "opt": { "auto": "Automatic", "yes": "Always", "no": "Never" },
@@ -312,10 +312,10 @@
       "pointsWin": "Finished and faster, or opponent DNF/crossed.", "pointsFinishLoss": "", "pointsDnf": "",
       "pointsBothDnfMoreProgress": "Equal progress gives the DNF points to both.", "pointsEqualTime": "", "pointsByeFinish": "A team with a bye that finishes its solo run.",
       "minutesPerHeat": "Planning figure for the timetable.", "practiceMinutesPerPair": "Day 1 practice slots.",
-      "day1Start": "Inspection begins.", "day2Start": "Swiss round 1 begins.", "dayEnd": "The timetable warns if a day runs past this.",
-      "lunchStart": "Whatever is running pauses for lunch.", "lunchMinutes": "0 = no lunch break.", "roundBreakMinutes": "Between qualifying rounds and Swiss rounds.",
+      "day1Start": "Inspection begins.", "day2Start": "Group stage begins.", "dayEnd": "The timetable warns if a day runs past this.",
+      "lunchStart": "Whatever is running pauses for lunch.", "lunchMinutes": "0 = no lunch break.", "roundBreakMinutes": "Between rounds.",
       "inspectionMinutesPerTeam": "Time to check one robot.", "inspectionDesks": "Robots checked at the same time.",
-      "koBreakMinutes": "After the last Swiss round.", "awardsMinutes": "At the end of day 2."
+      "koBreakMinutes": "After the group stage.", "awardsMinutes": "At the end of day 2."
     },
     "pinTitle": "Operator PIN", "pinHelp": "Changing the PIN signs out every other laptop.",
     "pinOld": "Current PIN", "pinNew": "New PIN (4–8 digits)", "pinNew2": "New PIN again", "pinSave": "Change PIN",
@@ -330,12 +330,12 @@
     "startsSoon": "Starting soon", "pos": "Pos", "team": "Team", "total": "Total", "gap": "Gap", "leader": "Leader",
     "oneHalf": "ONE HALF", "noTime": "NO TIME", "fastestRun": "FASTEST RUN", "page": "{n} / {of}",
     "welcome": "Welcome", "waiting": "Qualifying results will appear here.",
-    "swiss": "Swiss rounds", "knockout": "Knockout", "classification": "Classification", "standings": "Standings",
+    "groups": "Group stage", "swiss": "Group stage", "knockout": "Knockout", "classification": "Classification", "standings": "Standings",
     "onTrack": "On track", "results": "Result", "comingUp": "Coming up", "final": "Final classification", "provisional": "Classification",
     "welcomeKicker": "Welcome to", "firstHeat": "First heat at about {time}",
     "pts": "{n} pts", "points": "Pts", "wins": "Wins", "buchholz": "Buchholz", "best": "Best",
-    "reached": { "final": "Final", "third": "3rd place", "sf": "Semi-final", "qf": "Quarter-final", "swiss": "" },
-    "koSoon": "Knockout", "koSoonSub": "The top {n} of the Swiss standings qualify.",
+    "reached": { "final": "Final", "third": "3rd place", "sf": "Semi-final", "qf": "Quarter-final", "r16": "Round of 16", "swiss": "" },
+    "koSoon": "Knockout", "koSoonSub": "The top {n} from the group stage qualify.",
     "noResults": "No results yet", "noHeat": "No heat on track",
     "raw": "Time", "wallLine": "{n} wall touch(es)", "boxLine": "Not in the box", "bars": "Bars passed",
     "ptsEarned": "+{n} pts",

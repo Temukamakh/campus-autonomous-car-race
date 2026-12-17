@@ -44,7 +44,7 @@ export function createSettingsTab(app) {
     }
     rendered = true;
     replace(groupsEl, SETTINGS_GROUPS.map((group) => {
-      const defs = SETTINGS_SCHEMA.filter((d) => d.group === group);
+      const defs = SETTINGS_SCHEMA.filter((d) => d.group === group && d.key !== 'swissRounds');
       const fields = defs.map((d) => {
         const input = d.type === 'select'
           ? h('select', { class: 'input' }, d.options.map((o) => h('option', { value: o, selected: s[d.key] === o }, t(`settings.opt.${o}`))))

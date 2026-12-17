@@ -92,7 +92,7 @@ export function createDataTab(app) {
     const s = app.state;
     const opts = [];
     for (const r of s.quali.rounds.filter((x) => x.generated)) opts.push([`stage=quali&round=${r.round}`, `${t('stage.quali')} · ${t(`quali.roundName.${r.round}`)}`]);
-    for (const r of s.swiss.rounds.filter((x) => x.generated)) opts.push([`stage=swiss&round=${r.round}`, `${t('stage.swiss')} · ${t('swiss.roundN', { n: r.round })}`]);
+    if (s.groups?.generated) for (const name of Object.keys(s.groups.tables ?? {})) opts.push([`stage=group&round=${name}`, t('groups.groupName', { name })]);
     if (s.ko.generated) opts.push(['stage=ko', t('stage.ko')]);
     const keep = pairingSelect.value;
     replace(pairingSelect, opts.length ? opts.map(([v, l]) => h('option', { value: v, selected: v === keep }, l)) : h('option', { value: '' }, t('print.noHeats')));

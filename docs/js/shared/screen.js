@@ -1,9 +1,10 @@
 // Shared by the big screen and the team pages: event phase, the automatic view rotation, and heat time estimates.
 
-/** Where the event is: setup, qualifying, swiss, knockout or finished. */
+/** Where the event is: setup, qualifying, groups, swiss, knockout or finished. */
 export function eventPhase(state) {
   if (state.classification?.complete) return 'finished';
   if (state.ko?.generated) return 'knockout';
+  if (state.groups?.generated) return 'groups';
   if (state.swiss?.generated) return 'swiss';
   if (state.heats?.some((h) => h.stage === 'quali')) return 'qualifying';
   return 'setup';
@@ -13,6 +14,7 @@ export function eventPhase(state) {
 export const PLAYLISTS = {
   setup: [['welcome', 30]],
   qualifying: [['tower', 30], ['quali', 0], ['upcoming', 12]],
+  groups: [['tower', 30], ['standings', 0], ['upcoming', 12]],
   swiss: [['tower', 30], ['standings', 0], ['upcoming', 12]],
   knockout: [['tower', 25], ['knockout', 25], ['upcoming', 12]],
   finished: [['classification', 40], ['knockout', 20]],

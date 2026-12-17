@@ -11,7 +11,6 @@ import { createTeamsTab } from './teams.js';
 import { createInspectionTab } from './inspection.js';
 import { createQualiTab } from './quali.js';
 import { createGroupsTab } from './groups.js';
-import { createSwissTab } from './swiss.js';
 import { createKnockoutTab } from './knockout.js';
 import { createScreenTab } from './screen.js';
 import { createTimetableTab } from './timetable.js';
@@ -26,7 +25,6 @@ const TABS = [
   { id: 'inspection', create: createInspectionTab },
   { id: 'qualifying', create: createQualiTab },
   { id: 'groups', create: createGroupsTab },
-  { id: 'swiss', create: createSwissTab },
   { id: 'knockout', create: createKnockoutTab },
   { id: 'screen', create: createScreenTab },
   { id: 'timetable', create: createTimetableTab },

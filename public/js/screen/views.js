@@ -52,6 +52,21 @@ const moveEl = (prev, pos) => {
   return h('span', { class: `mv ${n > 0 ? 'up' : n < 0 ? 'down' : ''}` }, n ? [icon(n > 0 ? 'up' : 'down'), Math.abs(n)] : '');
 };
 
+function groupStandingsRows(s) {
+  const all = [];
+  for (const [group, rows] of Object.entries(s.groups?.tables ?? {})) {
+    for (const r of rows) all.push({ ...r, group });
+  }
+  all.sort((a, b) =>
+    (a.withdrawn ? 1 : 0) - (b.withdrawn ? 1 : 0) ||
+    a.position - b.position ||
+    b.points - a.points ||
+    b.wins - a.wins ||
+    (a.bestTime ?? Infinity) - (b.bestTime ?? Infinity) ||
+    a.group.localeCompare(b.group));
+  return all.map((r, i) => ({ ...r, overallPos: i + 1 }));
+}
+
 // ---------------------------------------------------------------- data for the timing tower
 function towerRows(s) {
   const phase = eventPhase(s);
@@ -62,10 +77,16 @@ function towerRows(s) {
       valueCls: r.group === 1 ? '' : 'dim',
     }));
   }
+  if (phase === 'groups') {
+    return groupStandingsRows(s).map((r) => ({
+      key: r.teamId, teamId: r.teamId, pos: r.overallPos, cls: r.withdrawn ? 'wd' : '',
+      value: `${r.group} · ${t('screen.pts', { n: r.points })}`,
+    }));
+  }
   if (phase === 'swiss') {
     return s.swiss.standings.map((r) => ({ key: r.teamId, teamId: r.teamId, pos: r.position, prev: r.prevPosition, cls: r.withdrawn ? 'wd' : '', value: t('screen.pts', { n: r.points }) }));
   }
-  const pts = new Map(s.swiss.standings.map((r) => [r.teamId, r.points]));
+  const pts = new Map((s.groups?.generated ? groupStandingsRows(s) : s.swiss.standings).map((r) => [r.teamId, r.points]));
   return s.classification.rows.map((r) => ({
     key: r.teamId, teamId: r.teamId, pos: r.position, cls: r.withdrawn ? 'wd' : '',
     value: r.how === 'swiss' ? t('screen.pts', { n: pts.get(r.teamId) ?? 0 }) : t(`screen.reached.${r.how}`),
@@ -93,7 +114,7 @@ export const VIEWS = {
   },
 
   tower: {
-    title: (s) => ({ qualifying: t('screen.qualifying'), swiss: t('screen.swiss'), knockout: t('screen.knockout'), finished: t('screen.classification'), setup: t('screen.qualifying') }[eventPhase(s)]),
+    title: (s) => ({ qualifying: t('screen.qualifying'), groups: t('screen.groups'), swiss: t('screen.swiss'), knockout: t('screen.knockout'), finished: t('screen.classification'), setup: t('screen.qualifying') }[eventPhase(s)]),
     render(body, s, ctx) {
       if (!ctx.built) {
         ctx.towerEl = h('div', { class: 'tower-list' });
@@ -174,26 +195,27 @@ export const VIEWS = {
   standings: {
     title: () => t('screen.standings'),
     render(body, s, ctx) {
+      const useGroups = !!s.groups?.generated;
       if (!ctx.built) {
         ctx.list = h('div', { class: 'tbl-list' });
         replace(body, h('div', { class: 'v-table' },
           h('div', { class: 'thead st-grid' },
             h('span', { class: 'r' }, t('screen.pos')), h('span'), h('span'), h('span', {}, t('screen.team')), h('span'),
-            h('span', { class: 'r' }, t('screen.points')), h('span', { class: 'r' }, t('screen.wins')), h('span', { class: 'r' }, t('screen.buchholz')), h('span', { class: 'r' }, t('screen.best'))),
+            h('span', { class: 'r' }, t('screen.points')), h('span', { class: 'r' }, t('screen.wins')), h('span', { class: 'r' }, useGroups ? t('stage.group') : t('screen.buchholz')), h('span', { class: 'r' }, t('screen.best'))),
           ctx.list));
         ctx.built = true;
         ctx.rows = new Map();
       }
-      const rows = s.swiss.standings;
+      const rows = useGroups ? groupStandingsRows(s) : s.swiss.standings;
       const pages = Math.max(1, Math.ceil(rows.length / QUALI_ROWS));
       slidingRows(ctx.list, ctx.rows, rows.map((r) => ({ ...r, key: r.teamId, cls: `st-grid ${r.withdrawn ? 'wd' : ''}` })), {
         perPage: QUALI_ROWS, page: ctx.page % pages, rowH: ROW_H,
         build: (r) => {
           const team = ctx.teams.get(r.teamId);
           return [
-            h('span', { class: 'pos' }, r.position), moveEl(r.prevPosition, r.position), bar(team),
+            h('span', { class: 'pos' }, useGroups ? r.overallPos : r.position), moveEl(r.prevPosition, r.position), bar(team),
             h('span', { class: 'code' }, team?.code), h('span', { class: 'name' }, team?.name),
-            h('span', { class: 'pts r' }, r.points), h('span', { class: 'n r' }, r.wins), h('span', { class: 'n r dim' }, r.buchholz),
+            h('span', { class: 'pts r' }, r.points), h('span', { class: 'n r' }, r.wins), h('span', { class: 'n r dim' }, useGroups ? r.group : r.buchholz),
             h('span', { class: 'tm r' }, r.bestTime != null ? fmtT(r.bestTime, s) : '—'),
           ];
         },
@@ -207,7 +229,7 @@ export const VIEWS = {
     render(body, s, ctx) {
       const ko = s.ko;
       if (!ko.generated) { replace(body, emptyView(t('screen.koSoon'), t('screen.koSoonSub', { n: ko.size }))); return { pages: 1 }; }
-      const cols = { 8: [['QF'], ['SF'], ['F', '3P']], 4: [['SF'], ['F', '3P']], 2: [['F']] }[ko.size] ?? [];
+      const cols = { 16: [['R16'], ['QF'], ['SF'], ['F', '3P']], 8: [['QF'], ['SF'], ['F', '3P']], 4: [['SF'], ['F', '3P']], 2: [['F']] }[ko.size] ?? [];
       replace(body, h('div', { class: 'v-bracket' }, cols.map((rounds) => h('div', { class: 'b-col' },
         h('div', { class: 'b-h' }, rounds.map((r) => t(`ko.roundName.${r}`)).join(' · ')),
         h('div', { class: 'b-matches' }, ko.matches.filter((m) => rounds.includes(m.round))

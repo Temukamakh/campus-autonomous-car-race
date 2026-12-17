@@ -63,7 +63,7 @@ export function createRaceTab(app) {
   function renderEntry(heat) {
     if (!heat) {
       const anyHeats = app.state.heats.some((x) => x.status !== 'cancelled');
-      const next = app.state.swiss?.generated ? (app.state.ko?.generated ? 'knockout' : 'swiss') : 'qualifying';
+      const next = app.state.groups?.generated ? (app.state.ko?.generated ? 'knockout' : 'groups') : 'qualifying';
       replace(entry, h('div', { class: 'empty', style: { padding: '72px 24px' } },
         h('h1', { style: { marginBottom: '12px', color: 'var(--text)' } }, anyHeats ? t('race.allDone') : t('race.noHeats')),
         h('p', { style: { margin: '0 0 20px' } }, anyHeats ? t('race.allDoneHelp') : t('race.noHeatsHelp')),
@@ -77,8 +77,10 @@ export function createRaceTab(app) {
     const cards = {};
     for (const half of ['white', 'black']) cards[half] = carCard(half, heat[half] != null ? app.team(heat[half]) : null, heat);
     const whitesOf = new Map((app.state.swiss?.standings ?? []).map((r) => [r.teamId, r.whites]));
-    const swappable = heat.stage === 'swiss' && heat.kind === 'normal' && heat.status === 'pending' && heat.white != null && heat.black != null &&
-      whitesOf.get(heat.white) - 1 === whitesOf.get(heat.black);
+    const swappable = heat.kind === 'normal' && heat.status === 'pending' && heat.white != null && heat.black != null && (
+      heat.stage === 'group' ||
+      (heat.stage === 'swiss' && whitesOf.get(heat.white) - 1 === whitesOf.get(heat.black))
+    );
     const confirmBtn = h('button', { class: 'btn btn-primary btn-xl', onclick: save }, correcting ? t('race.saveCorrection') : t('race.confirm'), ' ', h('span', { class: 'kbd' }, 'Enter'));
     loaded.cards = cards;
     loaded.staleBanner = staleBanner;
