@@ -13,3 +13,4 @@ results-*.csv
 node_modules/
 screenshots/
 .claude/
+tools/

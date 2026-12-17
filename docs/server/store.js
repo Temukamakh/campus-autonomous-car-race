@@ -11,6 +11,7 @@ import {
 } from './domain/qualifying.js';
 import { pairKey, cryptoRng } from './domain/rng.js';
 import { computeStandings, pairSwissRound, plannedSwissRounds, suggestSwissRounds } from './domain/swiss.js';
+import { snakeSeedGroups, buildGroupHeats, computeGroupStandings } from './domain/groups.js';
 import { knockoutSize, bracketPlan, resolveBracket, finalClassification, computeAwards } from './domain/knockout.js';
 import { writeBackup, listBackups, readBackup, importData } from './backup.js';
 
@@ -34,6 +35,7 @@ export class Store {
     this.db = db;
     this.rng = rng;
     this.onChange = onChange;
+    this.listeners = new Set();
     this.rev = 0;
     this.backupDir = backupDir;
     if (!this.meta('pin')) {
@@ -106,6 +108,11 @@ export class Store {
     this.db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, String(value));
   }
 
+  subscribe(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
   /** Run a write. Records audit entries, then notifies live clients. */
   write(operator, fn) {
     const audits = [];
@@ -119,6 +126,7 @@ export class Store {
     });
     this.rev++;
     this.onChange(this.rev);
+    for (const l of this.listeners) l.onChange?.(this.rev);
     this.maybeAutoBackup();
     return result;
   }
@@ -455,7 +463,9 @@ export class Store {
   /** Send a cue (start lights, banner) to every big screen. Cues are not stored: they only matter live. */
   cue(c) {
     this.cueSeq = (this.cueSeq ?? 0) + 1;
-    this.onCue?.({ ...c, id: this.cueSeq, at: nowIso() });
+    const payload = { ...c, id: this.cueSeq, at: nowIso() };
+    this.onCue?.(payload);
+    for (const l of this.listeners) l.onCue?.(payload);
   }
 
   screenView() {
@@ -645,7 +655,7 @@ export class Store {
       const w = h.white != null && h.status === 'done' ? effective(rs.white) : null;
       const b = h.black != null && h.status === 'done' ? effective(rs.black) : null;
       const complete = h.status === 'done' && (h.white == null || w?.complete) && (h.black == null || b?.complete);
-      return { heatId: h.id, round: Number(h.round), kind: h.kind, white: h.white, black: h.black, whiteRun: w?.run ?? null, blackRun: b?.run ?? null, complete: !!complete };
+      return { heatId: h.id, round: Number(h.round), roundKey: h.round, kind: h.kind, white: h.white, black: h.black, whiteRun: w?.run ?? null, blackRun: b?.run ?? null, complete: !!complete };
     });
   }
 
@@ -763,8 +773,25 @@ export class Store {
       const heat = this.heat(heatId);
       if (!heat) throw notFound('Heat');
       if (Number(version) !== heat.version) throw conflict('This heat was changed by someone else. Reload and try again.');
+      if (heat.stage === 'group') {
+        if (heat.kind !== 'normal' || heat.status !== 'pending' || heat.white == null || heat.black == null) {
+          throw conflict('Halves can only be swapped on a pending group heat.');
+        }
+        this.db.prepare('UPDATE heats SET white_team_id=?, black_team_id=?, version=version+1 WHERE id=?').run(heat.black, heat.white, heat.id);
+        audit('heat.swap', 'heat', heat.id, `${heatLabel(heat)}: halves swapped (${this.team(heat.black).code} on white)`);
+        return this.heat(heat.id);
+      }
       if (heat.stage === 'ko') {
-        // Knockout: halves for race 1 may be swapped before it runs; race 2 always uses the other halves.
+        const single = !!this.koSnapshot()?.singleRace;
+        if (single) {
+          if (heat.kind !== 'normal' || heat.status !== 'pending' || heat.white == null || heat.black == null) {
+            throw conflict('Halves can only be swapped before the knockout race runs.');
+          }
+          this.db.prepare('UPDATE heats SET white_team_id=?, black_team_id=?, version=version+1 WHERE id=?').run(heat.black, heat.white, heat.id);
+          audit('heat.swap', 'heat', heat.id, `${heatLabel(heat)}: halves swapped (${this.team(heat.black).code} on white)`);
+          return this.heat(heat.id);
+        }
+        // Knockout (2-race): halves for race 1 may be swapped before it runs; race 2 always uses the other halves.
         const race2 = this.heatRows('ko').find((h) => h.round === heat.round && h.seq === heat.seq + 1 && h.kind === 'normal');
         if (heat.seq % 2 !== 1 || heat.status !== 'pending' || !race2 || race2.status !== 'pending' || heat.white == null || heat.black == null) {
           throw conflict('Halves can only be swapped before race 1 of a knockout match.');
@@ -805,6 +832,97 @@ export class Store {
     });
   }
 
+  // ------------------------------------------------------------ group stage (6 groups of 5 -> Top 16)
+
+  groupsSnapshot() {
+    const s = this.latestSnapshot('groups');
+    return s && s.groups ? s : null;
+  }
+
+  groupSeedOrder() {
+    const pub = this.seeds();
+    const active = this.teamRows().filter((t) => !t.withdrawn);
+    if (pub) {
+      const ids = active.filter((t) => pub.has(t.id)).sort((a, b) => pub.get(a.id) - pub.get(b.id)).map((t) => t.id);
+      const rest = active.filter((t) => !pub.has(t.id)).map((t) => t.id);
+      return { ids: [...ids, ...rest], seeds: pub };
+    }
+    const qRows = this.qualiRanking().rows.filter((r) => !r.withdrawn);
+    const qMap = new Map(qRows.map((r, i) => [r.teamId, i + 1]));
+    const ordered = [...active].sort((a, b) => (qMap.get(a.id) ?? 9999) - (qMap.get(b.id) ?? 9999) || a.number - b.number);
+    return { ids: ordered.map((t) => t.id), seeds: new Map(ordered.map((t, i) => [t.id, i + 1])) };
+  }
+
+  groupsBlocker() {
+    if (this.groupsSnapshot()) return 'Groups have already been generated.';
+    if (this.heatRows('quali').some((h) => h.status === 'pending')) return 'Finish or cancel the remaining qualifying heats first.';
+    const { ids } = this.groupSeedOrder();
+    if (ids.length < 4) return 'At least 4 active teams are needed for groups.';
+    return null;
+  }
+
+  previewGroups(groupCount = 6) {
+    const blocker = this.groupsBlocker();
+    if (blocker) throw conflict(blocker);
+    const count = Math.max(2, Math.min(8, Math.trunc(Number(groupCount) || 6)));
+    const { ids, seeds } = this.groupSeedOrder();
+    const groups = snakeSeedGroups(ids, count);
+    const heats = buildGroupHeats(groups, seeds);
+    return { groups, heats, groupCount: Object.keys(groups).length };
+  }
+
+  confirmGroups(operator, proposed) {
+    return this.write(operator, (audit) => {
+      const blocker = this.groupsBlocker();
+      if (blocker) throw conflict(blocker);
+      if (!proposed || typeof proposed !== 'object') throw bad('Missing groups');
+      const active = new Set(this.teamRows().filter((t) => !t.withdrawn).map((t) => t.id));
+      const seen = new Set();
+      const groups = {};
+      for (const [g, list] of Object.entries(proposed)) {
+        if (!Array.isArray(list) || list.length < 2) throw bad(`Group ${g} needs at least 2 teams`);
+        groups[g] = list.map(Number);
+        for (const id of groups[g]) {
+          if (!active.has(id)) throw conflict('A team in these groups is no longer active. Generate the preview again.');
+          if (seen.has(id)) throw bad('A team appears in more than one group');
+          seen.add(id);
+        }
+      }
+      const { seeds } = this.groupSeedOrder();
+      const heats = buildGroupHeats(groups, seeds);
+      this.db.prepare('INSERT INTO snapshots (kind, data, created_at, created_by) VALUES (?, ?, ?, ?)')
+        .run('groups', JSON.stringify({ groups }), nowIso(), operator);
+      let key = this.endOfQueueKey();
+      const seqByGroup = {};
+      for (const h of heats) {
+        seqByGroup[h.group] = (seqByGroup[h.group] ?? 0) + 1;
+        this.insertHeat({ stage: 'group', round: h.group, seq: seqByGroup[h.group], orderKey: key++, white: h.white, black: h.black }, operator);
+      }
+      audit('groups.create', 'groups', null, `${Object.keys(groups).length} groups generated (${seen.size} teams, ${heats.length} heats)`, null, groups);
+      return { groups: Object.keys(groups).length, heats: heats.length };
+    });
+  }
+
+  discardGroups(operator) {
+    return this.write(operator, (audit) => {
+      if (!this.groupsSnapshot()) throw notFound('Groups');
+      if (this.koSnapshot()) throw conflict('Discard the knockout first.');
+      if (this.heatRows('group').some((h) => h.status === 'done')) throw conflict('Groups already have results and cannot be discarded.');
+      this.db.prepare("DELETE FROM incidents WHERE heat_id IN (SELECT id FROM heats WHERE stage='group')").run();
+      this.db.prepare("DELETE FROM heats WHERE stage='group'").run();
+      this.db.prepare('INSERT INTO snapshots (kind, data, created_at, created_by) VALUES (?, ?, ?, ?)').run('groups', JSON.stringify({ groups: null }), nowIso(), operator);
+      audit('groups.discard', 'groups', null, 'Group stage discarded (no results yet)');
+    });
+  }
+
+  groupStandings() {
+    const snap = this.groupsSnapshot();
+    if (!snap) return null;
+    const { seeds } = this.groupSeedOrder();
+    const races = this.races('group').map((r) => ({ ...r, group: r.roundKey }));
+    return computeGroupStandings({ groups: snap.groups, teams: this.teamRows(), seeds, races, settings: this.settings() });
+  }
+
   // ------------------------------------------------------------ knockout (day 2)
 
   koSnapshot() {
@@ -814,6 +932,12 @@ export class Store {
 
   koBlocker() {
     if (this.koSnapshot()) return 'The knockout has already been generated.';
+    const grp = this.groupStandings();
+    if (grp) {
+      if (this.heatRows('group').some((h) => h.status === 'pending')) return 'Finish or cancel the remaining group heats first.';
+      if (grp.koSize < 2) return 'At least two teams are needed.';
+      return null;
+    }
     const info = this.swissInfo();
     if (!this.seeds()) return 'Publish the qualifying ranking first.';
     if (info.planned > 0 && (info.generated < info.planned || info.rounds.some((r) => r.generated && !r.complete))) {
@@ -824,26 +948,34 @@ export class Store {
     return null;
   }
 
-  /** Seeds for the knockout: the top 8 (or 4) of the Swiss standings, withdrawn teams left out. */
+  /** Seeds for the knockout: Top 16 from groups (single-race duels), or Top 8/4 from Swiss (2-race duels). */
   previewKnockout() {
     const blocker = this.koBlocker();
     if (blocker) throw conflict(blocker);
+    const grp = this.groupStandings();
+    if (grp) {
+      const size = grp.koSize;
+      const seeds = grp.advancing.slice(0, size).map((r) => ({ teamId: r.teamId, swissPosition: r.seed, group: r.group, groupPos: r.groupPos, points: r.points }));
+      const plan = bracketPlan(size);
+      const first = plan.matches.filter((m) => plan.groups[0].includes(m.round)).map((m) => ({ key: m.key, round: m.round, a: seeds[m.a.seed - 1].teamId, b: seeds[m.b.seed - 1].teamId, seedA: m.a.seed, seedB: m.b.seed }));
+      return { size, seeds, matches: first, singleRace: true };
+    }
     const standings = this.swissStandings().filter((r) => !r.withdrawn);
     const size = knockoutSize(standings.length);
     const seeds = standings.slice(0, size).map((r) => ({ teamId: r.teamId, swissPosition: r.position, points: r.points }));
     const plan = bracketPlan(size);
     const first = plan.matches.filter((m) => plan.groups[0].includes(m.round)).map((m) => ({ key: m.key, round: m.round, a: seeds[m.a.seed - 1].teamId, b: seeds[m.b.seed - 1].teamId, seedA: m.a.seed, seedB: m.b.seed }));
-    return { size, seeds, matches: first };
+    return { size, seeds, matches: first, singleRace: false };
   }
 
   confirmKnockout(operator, seedIds) {
     return this.write(operator, (audit) => {
       const preview = this.previewKnockout();
       const expected = preview.seeds.map((s) => s.teamId);
-      if (!Array.isArray(seedIds) || seedIds.map(Number).join(',') !== expected.join(',')) throw conflict('The Swiss standings changed since the preview. Generate the preview again.');
+      if (!Array.isArray(seedIds) || seedIds.map(Number).join(',') !== expected.join(',')) throw conflict('The standings changed since the preview. Generate the preview again.');
       this.db.prepare('INSERT INTO snapshots (kind, data, created_at, created_by) VALUES (?, ?, ?, ?)')
-        .run('ko_seeds', JSON.stringify({ size: preview.size, seeds: expected }), nowIso(), operator);
-      audit('ko.create', 'knockout', null, `Knockout generated: top ${preview.size} (${expected.map((id) => this.team(id).code).join(', ')})`, null, { seeds: expected });
+        .run('ko_seeds', JSON.stringify({ size: preview.size, seeds: expected, singleRace: !!preview.singleRace }), nowIso(), operator);
+      audit('ko.create', 'knockout', null, `Knockout generated: top ${preview.size} (${expected.map((id) => this.team(id).code).join(', ')})`, null, { seeds: expected, singleRace: !!preview.singleRace });
       this.syncKnockout(operator, audit);
       return { size: preview.size };
     });
@@ -860,18 +992,18 @@ export class Store {
     });
   }
 
-  /** Races of each knockout match, keyed like "QF1". Heat seq = (match - 1) * 2 + race. */
-  koMatchRaces() {
+  /** Races of each knockout match, keyed like "QF1". Single-race uses seq = matchNo; 2-race uses seq = (match-1)*2 + race. */
+  koMatchRaces(singleRace = !!this.koSnapshot()?.singleRace) {
     const map = new Map();
     for (const r of this.races('ko')) {
       const heat = this.heat(r.heatId);
-      const matchNo = Math.ceil(heat.seq / 2);
+      const matchNo = singleRace ? heat.seq : Math.ceil(heat.seq / 2);
       const key = `${heat.round}${matchNo}`;
       if (!map.has(key)) map.set(key, []);
       const runs = {};
       if (r.white != null) runs[r.white] = r.whiteRun;
       if (r.black != null) runs[r.black] = r.blackRun;
-      map.get(key).push({ heatId: r.heatId, raceNo: heat.seq % 2 === 1 ? 1 : 2, complete: r.complete, white: r.white, black: r.black, runs });
+      map.get(key).push({ heatId: r.heatId, raceNo: singleRace ? 1 : (heat.seq % 2 === 1 ? 1 : 2), complete: r.complete, white: r.white, black: r.black, runs });
     }
     for (const list of map.values()) list.sort((a, b) => a.raceNo - b.raceNo);
     return map;
@@ -880,10 +1012,11 @@ export class Store {
   koBracket() {
     const snap = this.koSnapshot();
     if (!snap) return null;
+    const singleRace = !!snap.singleRace;
     const plan = bracketPlan(snap.size);
     const withdrawn = new Set(this.teamRows().filter((t) => t.withdrawn).map((t) => t.id));
     const swissPos = new Map(snap.seeds.map((id, i) => [id, i + 1]));
-    const matches = resolveBracket({ plan, seeds: snap.seeds, matchRaces: this.koMatchRaces(), swissPos, withdrawn, settings: this.settings() });
+    const matches = resolveBracket({ plan, seeds: snap.seeds, matchRaces: this.koMatchRaces(singleRace), swissPos, withdrawn, settings: this.settings(), racesPerMatch: singleRace ? 1 : 2 });
     return { plan, snap, matches };
   }
 
@@ -894,14 +1027,14 @@ export class Store {
   syncKnockout(operator, audit) {
     const ko = this.koBracket();
     if (!ko) return;
+    const single = !!ko.snap.singleRace;
     const heats = this.heatRows('ko').filter((h) => h.status !== 'cancelled' && h.kind !== 'rerun');
-    const heatsOf = (m) => heats.filter((h) => h.round === m.round && Math.ceil(h.seq / 2) === m.index).sort((a, b) => a.seq - b.seq);
+    const heatsOf = (m) => heats.filter((h) => h.round === m.round && (single ? h.seq === m.index : Math.ceil(h.seq / 2) === m.index)).sort((a, b) => a.seq - b.seq);
     const lineup = (m) => {
-      // Race 1: the higher Swiss position starts on white (they may swap before race 1). Race 2 swaps halves.
       const [w, b] = (m.seedA ?? 99) <= (m.seedB ?? 99) ? [m.teamA, m.teamB] : [m.teamB, m.teamA];
-      return [{ white: w, black: b }, { white: b, black: w }];
+      return single ? [{ white: w, black: b }] : [{ white: w, black: b }, { white: b, black: w }];
     };
-    const label = (m) => `${{ QF: 'Quarter-final', SF: 'Semi-final', '3P': '3rd-place match', F: 'Final' }[m.round]}${m.round === 'QF' || m.round === 'SF' ? ' ' + m.index : ''}`;
+    const label = (m) => `${{ R16: 'Round of 16', QF: 'Quarter-final', SF: 'Semi-final', '3P': '3rd-place match', F: 'Final' }[m.round]}${['R16', 'QF', 'SF'].includes(m.round) ? ' ' + m.index : ''}`;
 
     for (const group of ko.plan.groups) {
       const gm = ko.matches.filter((m) => group.includes(m.round));
@@ -910,10 +1043,10 @@ export class Store {
         if (!gm.every((m) => m.teamA != null && m.teamB != null)) return; // wait for the earlier round
         const todo = gm.filter((m) => !(m.outcome.decided && m.outcome.reason === 'walkover'));
         let key = this.endOfQueueKey();
-        for (const raceNo of [1, 2]) {
+        for (const raceNo of single ? [1] : [1, 2]) {
           for (const m of todo) {
             const l = lineup(m)[raceNo - 1];
-            this.insertHeat({ stage: 'ko', round: m.round, seq: (m.index - 1) * 2 + raceNo, orderKey: key++, white: l.white, black: l.black }, operator);
+            this.insertHeat({ stage: 'ko', round: m.round, seq: single ? m.index : (m.index - 1) * 2 + raceNo, orderKey: key++, white: l.white, black: l.black }, operator);
           }
         }
         if (todo.length) audit('ko.round.create', 'knockout', group.join('+'), `${gm.map(label).join(', ')} added to the queue`);
@@ -1066,12 +1199,28 @@ export class Store {
     state.incidents = this.incidents();
     state.screen = { view: this.screenView() };
 
+    // Group stage
+    const gSnap = this.groupsSnapshot();
+    const gStand = this.groupStandings();
+    const gHeats = heats.filter((h) => h.stage === 'group' && h.status !== 'cancelled' && h.kind !== 'rerun');
+    state.groups = {
+      generated: !!gSnap,
+      groups: gSnap?.groups ?? null,
+      tables: gStand?.tables ?? {},
+      advancing: gStand?.advancing ?? [],
+      koSize: gStand?.koSize ?? 0,
+      heatsTotal: gHeats.length,
+      heatsDone: gHeats.filter((h) => h.status === 'done').length,
+      blocker: this.groupsBlocker(),
+    };
+
     // Knockout, final classification, awards
     const ko = this.koBracket();
-    const size = ko?.snap.size ?? knockoutSize(swiss.active.size);
+    const size = ko?.snap.size ?? (gStand ? gStand.koSize : knockoutSize(swiss.active.size));
     state.ko = {
       size,
       generated: !!ko,
+      singleRace: !!ko?.snap?.singleRace,
       seeds: ko?.snap.seeds ?? null,
       blocker: this.koBlocker(),
       matches: (ko?.matches ?? []).map((m) => ({
@@ -1081,7 +1230,8 @@ export class Store {
         races: m.races.map((r) => ({ heatId: r.heatId, raceNo: r.raceNo, complete: r.complete })),
       })),
     };
-    state.classification = finalClassification({ standings, matches: ko?.matches ?? [], size: ko ? size : 0 });
+    const baseStandings = gStand ? gStand.overall.map((r, i) => ({ ...r, position: i + 1 })) : standings;
+    state.classification = finalClassification({ standings: baseStandings, matches: ko?.matches ?? [], size: ko ? size : 0 });
     state.awards = computeAwards({ runs: this.allCountedRuns(), qualiRanking: published?.ranking ?? null, standings, settings });
 
     if (operator) {
@@ -1117,11 +1267,11 @@ function rowToRun(r) {
 }
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
-const STAGE_NAME = { quali: 'Qualifying', swiss: 'Swiss round', ko: 'Knockout' };
-const KO_NAME = { QF: 'Quarter-final', SF: 'Semi-final', '3P': '3rd-place match', F: 'Final' };
+const STAGE_NAME = { quali: 'Qualifying', group: 'Group', swiss: 'Swiss round', ko: 'Knockout' };
+const KO_NAME = { R16: 'Round of 16', QF: 'Quarter-final', SF: 'Semi-final', '3P': '3rd-place match', F: 'Final' };
 const heatLabel = (h) => {
   const extra = h.kind === 'rerun' ? ' (rerun)' : h.kind === 'bye' ? ' (bye)' : '';
-  if (h.stage === 'ko') return `${KO_NAME[h.round]}${h.round === 'QF' || h.round === 'SF' ? ' ' + Math.ceil(h.seq / 2) : ''} race ${2 - (h.seq % 2)}${extra}`;
+  if (h.stage === 'ko') return `${KO_NAME[h.round] ?? h.round}${['R16', 'QF', 'SF'].includes(h.round) ? ' ' + h.seq : ''}${extra}`;
   return `${STAGE_NAME[h.stage] ?? h.stage} ${h.round} heat ${h.seq}${extra}`;
 };
 /** Day 1 = inspection, practice, qualifying. Day 2 = Swiss rounds and knockout. */

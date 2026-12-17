@@ -59,6 +59,7 @@
     "teams": "Teams",
     "inspection": "Inspection",
     "qualifying": "Qualifying",
+    "groups": "Groups",
     "swiss": "Swiss",
     "knockout": "Knockout",
     "screen": "Screen",
@@ -259,12 +260,14 @@
   },
   "ko": {
     "roundName": {
+      "R16": "Round of 16",
       "QF": "Quarter-final",
       "SF": "Semi-final",
       "3P": "3rd place",
       "F": "Final"
     },
     "raceN": "Race {n}",
+    "duel": "Duel",
     "winner": "Winner",
     "race1": "Race 1",
     "race2": "Race 2",
@@ -302,6 +305,7 @@
       "third": "3rd-place match",
       "sf": "Semi-final",
       "qf": "Quarter-final",
+      "r16": "Round of 16",
       "swiss": "Swiss standings"
     },
     "awards": "Awards",
@@ -403,8 +407,46 @@
   },
   "stage": {
     "quali": "Qualifying",
+    "group": "Group",
     "swiss": "Swiss",
     "ko": "Knockout"
+  },
+  "groups": {
+    "subtitle": "6 groups of 5 teams · Top 2 per group + 4 best 3rd-place advance to Top 16",
+    "generate": "Generate 6 groups",
+    "none": "No groups generated yet. Finish qualifying (or generate directly from active teams).",
+    "progress": "{done} of {total} group heats finished",
+    "allDone": "All group heats are finished. Generate the Top {n} knockout bracket next.",
+    "groupName": "Group {name}",
+    "groupShort": "Group {name}",
+    "matches": "Group matches",
+    "col": {
+      "played": "P"
+    },
+    "previewTitle": "Group stage: {n} groups",
+    "previewHelp": "{heats} round-robin heats interleaved across groups so teams rest between races. Confirm to add all heats to the queue.",
+    "confirm": "Confirm and add to queue",
+    "created": "Groups generated and heats added to the queue.",
+    "discardConfirm": "Discard the group stage? None of its heats have run."
+  },
+  "pub": {
+    "nav": {
+      "teams": "Teams",
+      "qualifying": "Qualifying",
+      "groups": "Groups",
+      "bracket": "Bracket"
+    },
+    "qualiTitle": "Qualifying",
+    "qualiSub": "Live qualifying standings. Click any team to view its profile and times.",
+    "qualiEmpty": "Qualifying has not started yet.",
+    "groupsTitle": "Group stage",
+    "groupsSub": "6 groups · Top 2 per group + 4 best 3rd-place teams advance to the Round of 16.",
+    "groupsEmpty": "Groups will appear here once qualifying finishes.",
+    "upcoming": "Up next",
+    "noUpcoming": "No upcoming group matches right now.",
+    "bracketTitle": "Knockout bracket",
+    "bracketSub": "Top 16 single-race duels. Click any team to view its page.",
+    "bracketEmpty": "The knockout bracket will appear here after the group stage."
   },
   "heat": {
     "n": "Heat {n}",

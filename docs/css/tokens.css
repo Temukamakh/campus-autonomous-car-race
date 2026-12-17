@@ -68,7 +68,7 @@
   /* The kerb from the poster: red and cream blocks */
   --kerb: repeating-linear-gradient(90deg, var(--brick) 0 36px, var(--cream) 36px 72px);
 
-  --font-display: 'Barlow Condensed', 'Arial Narrow', 'Segoe UI', sans-serif;
+  --font-display: 'Barlow Condensed', 'Segoe UI', system-ui, sans-serif;
   --font-ui: 'Barlow', 'Segoe UI', system-ui, sans-serif;
   --font-pixel: 'Pixelify Sans', 'Barlow Condensed', monospace;
 

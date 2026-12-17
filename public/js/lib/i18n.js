@@ -5,8 +5,8 @@ let dict = {};
 let fallback = {};
 
 export async function loadI18n(lang = 'en') {
-  fallback = await fetch(asset('/i18n/en.json')).then((r) => r.json());
-  dict = lang === 'en' ? fallback : await fetch(asset(`/i18n/${lang}.json`)).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  fallback = await fetch(asset('/i18n/en.json'), { cache: 'no-cache' }).then((r) => r.json());
+  dict = lang === 'en' ? fallback : await fetch(asset(`/i18n/${lang}.json`), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   document.documentElement.lang = lang;
 }
 

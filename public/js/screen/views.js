@@ -17,8 +17,11 @@ const fmtT = (ms, s) => formatTime(ms, s.settings.timeDecimals);
 export function heatTitle(heat) {
   if (!heat) return '';
   if (heat.stage === 'ko') {
-    const n = heat.round === 'QF' || heat.round === 'SF' ? ` ${Math.ceil(heat.seq / 2)}` : '';
-    return `${t(`ko.roundName.${heat.round}`)}${n} · ${t('ko.raceN', { n: 2 - (heat.seq % 2) })}`;
+    const n = ['R16', 'QF', 'SF'].includes(heat.round) ? ` ${heat.seq}` : '';
+    return `${t(`ko.roundName.${heat.round}`)}${n}`;
+  }
+  if (heat.stage === 'group') {
+    return `${t('groups.groupName', { name: heat.round })} · ${t('heat.n', { n: heat.seq })}${heat.kind === 'rerun' ? ' · ' + t('heat.rerun') : ''}`;
   }
   const round = heat.stage === 'quali' ? t(`quali.roundName.${heat.round}`) : t('swiss.roundN', { n: heat.round });
   return `${t(`stage.${heat.stage}`)} · ${round} · ${t('heat.n', { n: heat.seq })}${heat.kind === 'rerun' ? ' · ' + t('heat.rerun') : ''}`;

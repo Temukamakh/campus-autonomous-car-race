@@ -2,17 +2,41 @@
 import { runTotalMs, runProgress } from './runs.js';
 import { raceOutcome } from './swiss.js';
 
-export const KO_ROUNDS = ['QF', 'SF', '3P', 'F'];
+export const KO_ROUNDS = ['R16', 'QF', 'SF', '3P', 'F'];
 
 import { knockoutSize } from '../../js/shared/rules.js';
 export { knockoutSize };
 
 /**
- * Bracket for 8, 4 or 2 teams. Sources: { seed: n } or { winner: key } / { loser: key }.
- * 8: 1v8, 4v5, 2v7, 3v6, so seeds 1 and 2 can only meet in the final.
+ * Bracket for 16, 8, 4 or 2 teams. Sources: { seed: n } or { winner: key } / { loser: key }.
+ * Seeds 1 and 2 can only meet in the final.
  * groups: rounds that are generated together (3rd place and final are drawn up at the same time).
  */
 export function bracketPlan(size) {
+  if (size === 16) {
+    return {
+      size,
+      groups: [['R16'], ['QF'], ['SF'], ['3P', 'F']],
+      matches: [
+        { key: 'R161', round: 'R16', index: 1, a: { seed: 1 }, b: { seed: 16 } },
+        { key: 'R162', round: 'R16', index: 2, a: { seed: 8 }, b: { seed: 9 } },
+        { key: 'R163', round: 'R16', index: 3, a: { seed: 4 }, b: { seed: 13 } },
+        { key: 'R164', round: 'R16', index: 4, a: { seed: 5 }, b: { seed: 12 } },
+        { key: 'R165', round: 'R16', index: 5, a: { seed: 2 }, b: { seed: 15 } },
+        { key: 'R166', round: 'R16', index: 6, a: { seed: 7 }, b: { seed: 10 } },
+        { key: 'R167', round: 'R16', index: 7, a: { seed: 3 }, b: { seed: 14 } },
+        { key: 'R168', round: 'R16', index: 8, a: { seed: 6 }, b: { seed: 11 } },
+        { key: 'QF1', round: 'QF', index: 1, a: { winner: 'R161' }, b: { winner: 'R162' } },
+        { key: 'QF2', round: 'QF', index: 2, a: { winner: 'R163' }, b: { winner: 'R164' } },
+        { key: 'QF3', round: 'QF', index: 3, a: { winner: 'R165' }, b: { winner: 'R166' } },
+        { key: 'QF4', round: 'QF', index: 4, a: { winner: 'R167' }, b: { winner: 'R168' } },
+        { key: 'SF1', round: 'SF', index: 1, a: { winner: 'QF1' }, b: { winner: 'QF2' } },
+        { key: 'SF2', round: 'SF', index: 2, a: { winner: 'QF3' }, b: { winner: 'QF4' } },
+        { key: '3P1', round: '3P', index: 1, a: { loser: 'SF1' }, b: { loser: 'SF2' } },
+        { key: 'F1', round: 'F', index: 1, a: { winner: 'SF1' }, b: { winner: 'SF2' } },
+      ],
+    };
+  }
   if (size === 8) {
     return {
       size,
@@ -54,7 +78,7 @@ const DNS = { status: 'dns', rawMs: null, wallTouches: 0, inBox: false, progress
  * as the time limit.  3. Then more total progress.  4. Then the higher Swiss position.
  * A withdrawn team loses by walkover.
  */
-export function matchOutcome({ races, posA, posB, withdrawnA = false, withdrawnB = false }, settings) {
+export function matchOutcome({ races, posA, posB, withdrawnA = false, withdrawnB = false, racesPerMatch = 2 }, settings) {
   if (withdrawnA !== withdrawnB) {
     return { decided: true, winner: withdrawnA ? 'b' : 'a', reason: 'walkover', raceWins: [0, 0], totals: [null, null], progress: [0, 0] };
   }
@@ -75,7 +99,13 @@ export function matchOutcome({ races, posA, posB, withdrawnA = false, withdrawnB
     progress[1] += runProgress(b, settings);
   }
   const base = { raceWins, totals, progress, racesDone: done.length };
-  if (done.length < 2) return { ...base, decided: false, winner: null, reason: null };
+  if (done.length < racesPerMatch) return { ...base, decided: false, winner: null, reason: null };
+  if (racesPerMatch === 1) {
+    if (raceWins[0] === 1) return { ...base, decided: true, winner: 'a', reason: 'time' };
+    if (raceWins[1] === 1) return { ...base, decided: true, winner: 'b', reason: 'time' };
+    if (progress[0] !== progress[1]) return { ...base, decided: true, winner: progress[0] > progress[1] ? 'a' : 'b', reason: 'progress' };
+    return { ...base, decided: true, winner: posA <= posB ? 'a' : 'b', reason: 'seed' };
+  }
   if (raceWins[0] === 2) return { ...base, decided: true, winner: 'a', reason: 'both' };
   if (raceWins[1] === 2) return { ...base, decided: true, winner: 'b', reason: 'both' };
   if (totals[0] !== totals[1]) return { ...base, decided: true, winner: totals[0] < totals[1] ? 'a' : 'b', reason: 'time' };
@@ -85,10 +115,10 @@ export function matchOutcome({ races, posA, posB, withdrawnA = false, withdrawnB
 
 /**
  * Resolve the bracket from seeds and race results.
- * seeds: teamIds in Swiss order (seed 1 first). matchRaces: Map(key -> [{ runA?, runB?, complete, white, black }]) where
- * runs are given per team: { [teamId]: run }. swissPos: Map(teamId -> Swiss position). withdrawn: Set(teamId).
+ * seeds: teamIds in seed order (seed 1 first). matchRaces: Map(key -> [{ runA?, runB?, complete, white, black }]) where
+ * runs are given per team: { [teamId]: run }. swissPos: Map(teamId -> seed position). withdrawn: Set(teamId).
  */
-export function resolveBracket({ plan, seeds, matchRaces, swissPos, withdrawn, settings }) {
+export function resolveBracket({ plan, seeds, matchRaces, swissPos, withdrawn, settings, racesPerMatch = 2 }) {
   const byKey = new Map();
   const team = (src) => {
     if (src.seed) return seeds[src.seed - 1] ?? null;
@@ -103,7 +133,7 @@ export function resolveBracket({ plan, seeds, matchRaces, swissPos, withdrawn, s
     const races = (matchRaces.get(def.key) ?? []).map((r) => ({ ...r, runA: a != null ? r.runs?.[a] ?? null : null, runB: b != null ? r.runs?.[b] ?? null : null }));
     let outcome = { decided: false, winner: null, reason: null, raceWins: [0, 0], totals: [0, 0], progress: [0, 0], racesDone: 0 };
     if (a != null && b != null) {
-      outcome = matchOutcome({ races, posA: swissPos.get(a) ?? 999, posB: swissPos.get(b) ?? 999, withdrawnA: withdrawn.has(a), withdrawnB: withdrawn.has(b) }, settings);
+      outcome = matchOutcome({ races, posA: swissPos.get(a) ?? 999, posB: swissPos.get(b) ?? 999, withdrawnA: withdrawn.has(a), withdrawnB: withdrawn.has(b), racesPerMatch }, settings);
     }
     const m = {
       ...def,
@@ -138,6 +168,10 @@ export function finalClassification({ standings, matches, size }) {
   // Rounds are applied in order (QF, SF, 3rd place, final), so the latest round a team reached wins.
   const tier = new Map();
   const set = (id, t, how) => { if (id != null) tier.set(id, { t, how }); };
+  for (const x of matches.filter((q) => q.round === 'R16')) {
+    if (decided(x)) set(x.loserId, 7, 'r16');
+    else { set(x.teamA, 6.5, 'r16'); set(x.teamB, 6.5, 'r16'); }
+  }
   for (const x of matches.filter((q) => q.round === 'QF')) {
     if (decided(x)) set(x.loserId, 5, 'qf');
     else { set(x.teamA, 4.5, 'qf'); set(x.teamB, 4.5, 'qf'); }
